@@ -122,6 +122,9 @@ test('admin can create a product, change price and stock, add a photo and delete
   const v = p().variants[0];
   r = await post(`/admin/products/${id}`, { ...f, v_new_size: '', ...row(v.id, { price: 120, stock: 7 }) }, cookie);
   assert.equal(p().price, 120); assert.equal(p().stock, 7);
+  setStock(v, 5); // two sold since the form (showing 7) was opened
+  await post(`/admin/products/${id}`, { ...f, v_new_size: '', ...row(v.id, { stock: 10, was: 7 }) }, cookie);
+  assert.equal(p().stock, 8);
   assert.equal((await post(`/admin/products/${id}`, { ...f, colors: 'Oak | red' }, cookie)).status, 422);
   const up = (body) => go(`/admin/products/${id}/upload`, { method: 'POST', body, headers: { cookie } });
   assert.equal((await up('<svg onload=alert(1)>')).status, 415);

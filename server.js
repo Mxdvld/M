@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { createReadStream, statSync } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { gzipSync, brotliCompressSync, constants } from 'node:zlib';
 import config from './config.js';
 import { db, all, get, run, visible, UPLOADS } from './lib/db.js';
@@ -10,7 +11,7 @@ import { t } from './lib/util.js';
 import * as S from './views/shop.js';
 import * as P from './views/info.js';
 
-const PUBLIC = new URL('./public', import.meta.url).pathname;
+const PUBLIC = fileURLToPath(new URL('./public', import.meta.url));
 const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain' };
 const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src https://www.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 const SITE = process.env.SITE_URL?.replace(/\/$/, '');

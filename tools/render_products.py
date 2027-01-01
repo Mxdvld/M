@@ -460,7 +460,8 @@ def camera(pts, az, el, margin, lens=70, target=None, dist=None):
     return o
 
 def shoot(path, rx, ry, q=84):
-    s = bpy.context.scene; s.render.resolution_x = rx; s.render.resolution_y = ry; s.render.resolution_percentage = 32 if PREVIEW else 100; s.render.filepath = path + '.png'
+    s = bpy.context.scene; s.render.resolution_x = rx; s.render.resolution_y = ry; s.render.resolution_percentage = 32 if PREVIEW else 100 if rx > 1000 else 80;  # products are enlarged a little: half the render time
+    s.render.filepath = path + '.png'
     t = time.time(); bpy.ops.render.render(write_still=True)
     im = Image.open(path + '.png').convert('RGB').resize((rx, ry)); im.save(path + '.webp', quality=q, method=6)
     im.resize((rx // 2, ry // 2), Image.LANCZOS).save(path + '-sm.webp', quality=80, method=6)
