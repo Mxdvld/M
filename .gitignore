@@ -3,3 +3,4 @@ data/
 .env
 *.log
 __pycache__/
+public/img/products/*.png
