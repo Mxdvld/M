@@ -1,0 +1,149 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+
+const dir = mkdtempSync(join(tmpdir(), 'store-'));
+Object.assign(process.env, { DATA_DIR: dir, ADMIN_PASSWORD: 'correct horse battery', PORT: '0', TRUST_PROXY: '1' });
+const { server } = await import('../server.js');
+const { db, catalog, invalidate } = await import('../lib/db.js');
+const { bundleDiscount, parseCart, quote, recommend, search } = await import('../lib/shop.js');
+const { default: config } = await import('../config.js');
+
+let base, admin;
+before(async () => { if (!server.listening) await new Promise((r) => server.once('listening', r)); base = `http://localhost:${server.address().port}`; });
+after(() => { server.close(); server.closeAllConnections(); db.close(); rmSync(dir, { recursive: true }); });
+
+const find = (slug, size, color) => { const p = catalog().find((x) => x.slug === slug); return p.variants.find((v) => (!size || v.size === size) && (!color || v.color === color)); };
+const setStock = (v, n) => { db.prepare('UPDATE variants SET stock = ? WHERE id = ?').run(n, v.id); invalidate(); };
+const stock = (v) => db.prepare('SELECT stock FROM variants WHERE id = ?').get(v.id).stock;
+const go = (path, o = {}) => fetch(base + path, { redirect: 'manual', ...o });
+const post = (path, body, cookie = '', headers = {}) => go(path, { method: 'POST', body: new URLSearchParams(body), headers: { cookie, ...headers } });
+const buy = (cart, extra = {}) => post('/checkout', { nonce: randomUUID(), name: 'Test Person', phone: '12345678', delivery: 'pickup', payment: 'card', expected: quote(parseCart(cart), { delivery: extra.delivery || 'pickup', assembly: extra.assembly === '1' }).total, ...extra }, `cart=${cart}`);
+const login = async () => (admin ??= (await post('/admin/login', { password: 'correct horse battery' })).headers.get('set-cookie').split(';')[0]);
+
+test('cart parsing ignores junk, merges duplicates and caps quantity', () => {
+  assert.deepEqual(parseCart('1x2.1x3.abc.5x0.-1x2.7x999'), [{ id: 1, qty: 5 }, { id: 7, qty: 20 }]);
+});
+
+test('bundle discount needs a bed and mattress of the same size', () => {
+  const l = (category, size, price, qty = 1) => ({ category, size, price, qty });
+  assert.deepEqual(bundleDiscount([l('Beds', 'a', 500), l('Mattresses', 'a', 300)], 10), { pairs: 1, discount: 80 });
+  assert.equal(bundleDiscount([l('Beds', 'a', 500), l('Mattresses', 'b', 300)], 10).discount, 0);
+  assert.equal(bundleDiscount([l('Beds', 'a', 500, 2), l('Mattresses', 'a', 300)], 10).discount, 80);
+  assert.equal(bundleDiscount([l('Beds', 'a', 500), l('Mattresses', 'a', 300), l('Mattresses', 'a', 900)], 10).discount, 140);
+});
+
+test('delivery is free from the threshold, counted after the discount', () => {
+  const city = config.delivery.find((d) => d.id === 'city'), chair = find('finch-chair');
+  assert.equal(quote([{ id: chair.id, qty: 1 }], { delivery: 'city' }).deliveryFee, city.fee);
+  assert.equal(quote([{ id: chair.id, qty: Math.ceil(city.freeFrom / chair.price) }], { delivery: 'city' }).deliveryFee, 0);
+});
+
+test('an order takes stock, and the customer page shows it', async () => {
+  const v = find('perch-bedside-table', null, 'Oak'); setStock(v, 5);
+  const r = await buy(`${v.id}x2`);
+  assert.equal(r.status, 303); assert.equal(stock(v), 3);
+  const page = await (await go(r.headers.get('location'))).text();
+  assert.match(page, /Thank you, Test Person/); assert.match(page, /Perch Bedside Table/);
+});
+
+test('the last item can only be sold once', async () => {
+  const v = find('lull-armchair'); setStock(v, 1);
+  const rs = await Promise.all([1, 2, 3, 4, 5].map(() => buy(`${v.id}x1`)));
+  assert.equal(rs.filter((r) => r.status === 303).length, 1); assert.equal(stock(v), 0);
+});
+
+test('sending the same checkout twice makes one order', async () => {
+  const v = find('finch-chair', null, 'Oak'); setStock(v, 9);
+  const nonce = randomUUID(), [a, b] = [await buy(`${v.id}x1`, { nonce }), await buy(`${v.id}x1`, { nonce })];
+  assert.equal(a.headers.get('location'), b.headers.get('location')); assert.equal(stock(v), 8);
+});
+
+test('checkout rejects bad details and a stale total', async () => {
+  const v = find('finch-chair', null, 'Oak'), c = `${v.id}x1`;
+  assert.equal((await buy(c, { phone: 'x' })).status, 422);
+  assert.equal((await buy(c, { delivery: 'city', address: '' })).status, 422);
+  assert.equal((await buy(c, { payment: 'free' })).status, 422);
+  const r = await buy(c, { expected: '1' });
+  assert.equal(r.status, 422); assert.match(await r.text(), /The total is now/);
+});
+
+test('made-to-order items sell without stock and cancelling restores only what was reserved', async () => {
+  const v = find('juno-bed'); setStock(v, 1);
+  const r = await buy(`${v.id}x3`); assert.equal(r.status, 303); assert.equal(stock(v), 0);
+  const cookie = await login(), o = db.prepare('SELECT * FROM orders ORDER BY id DESC').get();
+  await post(`/admin/orders/${o.id}`, { status: 'cancelled', payment: 'unpaid' }, cookie);
+  await post(`/admin/orders/${o.id}`, { status: 'cancelled', payment: 'unpaid' }, cookie);
+  assert.equal(stock(v), 1);
+  await post(`/admin/orders/${o.id}`, { status: 'new', payment: 'unpaid' }, cookie);
+  assert.equal(db.prepare('SELECT status FROM orders WHERE id = ?').get(o.id).status, 'cancelled');
+});
+
+test('filters hold for one and the same variant', () => {
+  const v = find('dune-mattress', '90×200');
+  const r = (q) => search(new URLSearchParams(q)).items.map((p) => p.slug);
+  assert.ok(r({ category: 'Mattresses', size: '90×200', max: v.price }).includes('dune-mattress'));
+  assert.ok(!r({ category: 'Mattresses', size: '160×200', max: v.price }).includes('dune-mattress'));
+  assert.deepEqual(r({ q: 'ridge' }), ['ridge-mattress']); assert.deepEqual(r({ firmness: '5' }), ['ridge-mattress']);
+});
+
+test('finder suits position and budget', () => {
+  assert.equal(recommend({ position: 'stomach', feel: 'firm', size: '160×200', budget: '0' })[0].product.slug, 'ridge-mattress');
+  assert.ok(recommend({ position: 'side', feel: 'soft', size: '160×200', budget: '0' })[0].product.firmness === 2);
+  assert.equal(recommend({ position: 'side', feel: 'soft', size: '160×200', budget: '400' })[0].over, 0);
+  assert.equal(recommend({}), null); assert.equal(recommend({ position: 'constructor' }), null);
+});
+
+test('admin pages and actions need a login', async () => {
+  for (const p of ['/admin/orders', '/admin/products/1']) assert.match(await (await go(p)).text(), /Store admin/);
+  assert.equal((await post('/admin/products/1/delete', {})).status, 401);
+  assert.equal((await post('/admin/login', { password: 'nope' }, '', { 'x-forwarded-for': '9.9.9.1' })).status, 401);
+  assert.match(await (await go('/admin/orders', { headers: { cookie: 'admin=9999999999999.forged' } })).text(), /Store admin/);
+  let last; for (let i = 0; i < 9; i++) last = await post('/admin/login', { password: 'x' }, '', { 'x-forwarded-for': '9.9.9.2' });
+  assert.equal(last.status, 429);
+});
+
+test('forms from other sites are refused', async () => {
+  const cookie = await login();
+  assert.equal((await post('/admin/products/1/delete', {}, cookie, { origin: 'https://evil.test' })).status, 403);
+  assert.equal((await post('/admin/products/1/delete', {}, cookie, { origin: 'null' })).status, 403);
+});
+
+test('admin can create a product, change price and stock, add a photo and delete it', async () => {
+  const cookie = await login();
+  const row = (k, o) => Object.fromEntries(Object.entries({ size: 'One', color: 'Oak', width: 50, depth: 50, height: 50, price: 100, stock: 4, ...o }).map(([n, v]) => [`v_${k}_${n}`, v]));
+  const f = { name: 'Test <b>Stool</b>', category: 'Chairs', colors: 'Oak | #c69f6c | Light wood', active: '1', ...row('new') };
+  let r = await post('/admin/products/new', f, cookie); assert.equal(r.status, 303);
+  const id = +/\d+/.exec(r.headers.get('location'))[0], p = () => catalog().find((x) => x.id === id);
+  assert.match(await (await go(`/product/${p().slug}`)).text(), /Test &#60;b&#62;Stool/);
+  const v = p().variants[0];
+  r = await post(`/admin/products/${id}`, { ...f, v_new_size: '', ...row(v.id, { price: 120, stock: 7 }) }, cookie);
+  assert.equal(p().price, 120); assert.equal(p().stock, 7);
+  assert.equal((await post(`/admin/products/${id}`, { ...f, colors: 'Oak | red' }, cookie)).status, 422);
+  const up = (body) => go(`/admin/products/${id}/upload`, { method: 'POST', body, headers: { cookie } });
+  assert.equal((await up('<svg onload=alert(1)>')).status, 415);
+  assert.equal((await up(Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2]))).status, 200);
+  const src = p().images[0].src; assert.equal((await go(src)).headers.get('content-type'), 'image/png');
+  await post(`/admin/products/${id}/delete`, {}, cookie); assert.equal(p(), undefined); assert.ok(!existsSync(join(dir, src.slice(1))));
+});
+
+test('reviews wait for approval and are verified by order number and phone', async () => {
+  const v = find('finch-chair', null, 'Oak'); setStock(v, 5); await buy(`${v.id}x1`);
+  const id = db.prepare('SELECT max(id) n FROM orders').get().n;
+  const send = (phone) => post('/product/finch-chair/review', { rating: 5, author: 'Ann', text: '<script>x</script> lovely', order: `#${1000 + id}`, phone });
+  await send('12345678'); await send('000000');
+  assert.deepEqual(db.prepare('SELECT verified FROM reviews WHERE sample = 0 ORDER BY id').all().map((r) => r.verified), [1, 0]);
+  assert.doesNotMatch(await (await go('/product/finch-chair')).text(), /lovely/);
+  db.exec('UPDATE reviews SET approved = 1');
+  const html = await (await go('/product/finch-chair')).text();
+  assert.match(html, /Verified purchase/); assert.doesNotMatch(html, /<script>x/);
+});
+
+test('files outside public are never served, and bad requests do not crash', async () => {
+  for (const p of ['/img/..%2f..%2fconfig.js', '/uploads/..%2fstore.db', '/css/%2e%2e%2f%2e%2e%2fserver.js', '/img/%']) assert.equal((await go(p)).status, 404, p);
+  assert.equal((await go('/product/%E0%A4%A')).status, 404); assert.equal((await go('/order/aaaaaaaaaaaaaaaaaaaaaa')).status, 404); assert.equal((await go('/', { method: 'DELETE' })).status, 405);
+  assert.equal((await go('/')).status, 200);
+});

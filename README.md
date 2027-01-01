@@ -1,2 +1,43 @@
-# M
-website
+# Furniture store
+
+Online store for mattresses, beds and furniture, with an admin panel. It needs Node 22.13 or newer and has nothing to install.
+
+```sh
+ADMIN_PASSWORD='choose-a-long-one' npm start   # http://localhost:3000, admin at /admin
+npm test
+```
+
+Without `ADMIN_PASSWORD`, a random one is printed each time the server starts.
+
+## Before you open
+
+1. Fill in the `TODO` lines in `config.js`: name, address, phone, hours, language, currency, accent color, chat, payment details. The server lists what is missing when it starts.
+2. Replace the sample products, prices and photos in the admin panel. The sample pictures are computer renders, not real products.
+3. In Admin > Reviews, press **Delete example reviews**.
+4. Check the promises on the site are true for you: return days, warranty, delivery fees and times, room delivery, damage policy (`config.js`, `views/info.js`).
+
+To start with no sample products, set `SAMPLE_DATA=false` before the first start.
+
+## Settings (environment)
+
+| Name | Use |
+| --- | --- |
+| `ADMIN_PASSWORD` | Admin login |
+| `SITE_URL` | Public address, e.g. `https://shop.example`. Needed for correct links and secure cookies |
+| `TRUST_PROXY=1` | Set only when the server runs behind a reverse proxy |
+| `DATA_DIR` | Folder for the database and uploaded photos (default `data/`). Back this up |
+| `PORT` | Default 3000 |
+
+Use hosting that keeps files between restarts, such as a small server or a container with a volume mounted at `/data`. Serverless hosting will lose your orders.
+
+## Payments
+
+No money is taken on the site. Orders arrive as "Unpaid", you call to confirm, and mark them paid in the admin. Bank details and a QR image can be shown after ordering. Online card charging needs a payment provider to be connected in `placeOrder` (`lib/shop.js`) and a webhook that marks the order paid.
+
+## Another language
+
+Run `npm run i18n -- xx`, fill in `locales/xx.json`, and set `language: 'xx'`. Strings left empty stay in English. Product texts are edited in the admin. The font covers Latin and Cyrillic.
+
+## Where things are
+
+`config.js` settings · `server.js` routes · `lib/shop.js` prices, orders, filters, finder · `lib/db.js` database · `lib/admin.js` admin · `views/` pages · `public/` styles, scripts, images · `tools/render_products.py` makes the sample pictures
