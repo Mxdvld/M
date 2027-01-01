@@ -11,6 +11,8 @@ const { server } = await import('../server.js');
 const { db, catalog, invalidate } = await import('../lib/db.js');
 const { bundleDiscount, parseCart, quote, recommend, search } = await import('../lib/shop.js');
 const { default: config } = await import('../config.js');
+const { t } = await import('../lib/util.js');
+const OAK = 'Царс';
 
 let base, admin;
 before(async () => { if (!server.listening) await new Promise((r) => server.once('listening', r)); base = `http://localhost:${server.address().port}`; });
@@ -21,7 +23,7 @@ const setStock = (v, n) => { db.prepare('UPDATE variants SET stock = ? WHERE id 
 const stock = (v) => db.prepare('SELECT stock FROM variants WHERE id = ?').get(v.id).stock;
 const go = (path, o = {}) => fetch(base + path, { redirect: 'manual', ...o });
 const post = (path, body, cookie = '', headers = {}) => go(path, { method: 'POST', body: new URLSearchParams(body), headers: { cookie, ...headers } });
-const buy = (cart, extra = {}) => post('/checkout', { nonce: randomUUID(), name: 'Test Person', phone: '12345678', delivery: 'pickup', payment: 'card', expected: quote(parseCart(cart), { delivery: extra.delivery || 'pickup', assembly: extra.assembly === '1' }).total, ...extra }, `cart=${cart}`);
+const buy = (cart, extra = {}) => post('/checkout', { nonce: randomUUID(), name: 'Test Person', phone: '12345678', delivery: 'pickup', payment: 'bank', expected: quote(parseCart(cart), { delivery: extra.delivery || 'pickup', assembly: extra.assembly === '1' }).total, ...extra }, `cart=${cart}`);
 const login = async () => (admin ??= (await post('/admin/login', { password: 'correct horse battery' })).headers.get('set-cookie').split(';')[0]);
 
 test('cart parsing ignores junk, merges duplicates and caps quantity', () => {
@@ -43,11 +45,11 @@ test('delivery is free from the threshold, counted after the discount', () => {
 });
 
 test('an order takes stock, and the customer page shows it', async () => {
-  const v = find('perch-bedside-table', null, 'Oak'); setStock(v, 5);
+  const v = find('perch-bedside-table', null, OAK); setStock(v, 5);
   const r = await buy(`${v.id}x2`);
   assert.equal(r.status, 303); assert.equal(stock(v), 3);
   const page = await (await go(r.headers.get('location'))).text();
-  assert.match(page, /Thank you, Test Person/); assert.match(page, /Perch Bedside Table/);
+  assert.ok(page.includes(t('Thank you, {name}', { name: 'Test Person' }))); assert.match(page, /Perch/);
 });
 
 test('the last item can only be sold once', async () => {
@@ -57,18 +59,18 @@ test('the last item can only be sold once', async () => {
 });
 
 test('sending the same checkout twice makes one order', async () => {
-  const v = find('finch-chair', null, 'Oak'); setStock(v, 9);
+  const v = find('finch-chair', null, OAK); setStock(v, 9);
   const nonce = randomUUID(), [a, b] = [await buy(`${v.id}x1`, { nonce }), await buy(`${v.id}x1`, { nonce })];
   assert.equal(a.headers.get('location'), b.headers.get('location')); assert.equal(stock(v), 8);
 });
 
 test('checkout rejects bad details and a stale total', async () => {
-  const v = find('finch-chair', null, 'Oak'), c = `${v.id}x1`;
+  const v = find('finch-chair', null, OAK), c = `${v.id}x1`;
   assert.equal((await buy(c, { phone: 'x' })).status, 422);
   assert.equal((await buy(c, { delivery: 'city', address: '' })).status, 422);
   assert.equal((await buy(c, { payment: 'free' })).status, 422);
   const r = await buy(c, { expected: '1' });
-  assert.equal(r.status, 422); assert.match(await r.text(), /The total is now/);
+  assert.equal(r.status, 422); assert.ok((await r.text()).includes(t('The total is now {total}. Please check it and place the order again.', { total: '§' }).split('§')[0]));
 });
 
 test('made-to-order items sell without stock and cancelling restores only what was reserved', async () => {
@@ -93,7 +95,7 @@ test('filters hold for one and the same variant', () => {
 test('finder suits position and budget', () => {
   assert.equal(recommend({ position: 'stomach', feel: 'firm', size: '160×200', budget: '0' })[0].product.slug, 'ridge-mattress');
   assert.ok(recommend({ position: 'side', feel: 'soft', size: '160×200', budget: '0' })[0].product.firmness === 2);
-  assert.equal(recommend({ position: 'side', feel: 'soft', size: '160×200', budget: '400' })[0].over, 0);
+  assert.equal(recommend({ position: 'side', feel: 'soft', size: '160×200', budget: '1500000' })[0].over, 0);
   assert.equal(recommend({}), null); assert.equal(recommend({ position: 'constructor' }), null);
 });
 
@@ -134,7 +136,7 @@ test('admin can create a product, change price and stock, add a photo and delete
 });
 
 test('reviews wait for approval and are verified by order number and phone', async () => {
-  const v = find('finch-chair', null, 'Oak'); setStock(v, 5); await buy(`${v.id}x1`);
+  const v = find('finch-chair', null, OAK); setStock(v, 5); await buy(`${v.id}x1`);
   const id = db.prepare('SELECT max(id) n FROM orders').get().n;
   const send = (phone) => post('/product/finch-chair/review', { rating: 5, author: 'Ann', text: '<script>x</script> lovely', order: `#${1000 + id}`, phone });
   await send('12345678'); await send('000000');
@@ -142,7 +144,7 @@ test('reviews wait for approval and are verified by order number and phone', asy
   assert.doesNotMatch(await (await go('/product/finch-chair')).text(), /lovely/);
   db.exec('UPDATE reviews SET approved = 1');
   const html = await (await go('/product/finch-chair')).text();
-  assert.match(html, /Verified purchase/); assert.doesNotMatch(html, /<script>x/);
+  assert.ok(html.includes(t('Verified purchase'))); assert.doesNotMatch(html, /<script>x/);
 });
 
 test('files outside public are never served, and bad requests do not crash', async () => {

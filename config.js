@@ -3,39 +3,41 @@
 
 export default {
   store: {
-    name: 'Store Name', // TODO
-    city: 'Your City', // TODO
-    address: 'Showroom street address', // TODO
-    phone: '+00 000 000 000', // TODO
-    email: 'hello@example.com', // TODO
-    hours: [
-      // TODO: check opening hours
-      ['Monday to Friday', '10:00–19:00'],
-      ['Saturday and Sunday', '11:00–18:00'],
-    ],
-    // Showroom position for the contact page map, e.g. { lat: 51.5, lng: -0.12 }
-    map: null, // TODO
+    name: 'SweetDream Furniture Mongolia',
+    logo: 'SweetDream', // short name for the header
+    city: 'Улаанбаатар',
+    address: 'Мишээл Экспо',
+    phone: '+976 9496 7070',
+    email: '', // optional
+    hours: [['Every day', '10:30–19:00']],
+    // Exact showroom position for the contact page map, e.g. { lat: 47.9, lng: 106.9 }.
+    // Without it the page links to a Google Maps search for the address.
+    map: null,
   },
 
   // Language code. For anything but 'en', add locales/<code>.json (see README).
-  language: 'en', // TODO
+  language: 'mn',
   // Prices are whole units of this currency (no cents).
-  currency: 'USD', // TODO
+  currency: 'MNT',
+  // How centimetres are written.
+  unit: 'см',
+  // How a price is written. Leave empty to use the language's own style.
+  priceFormat: '{n}₮',
 
-  // The one accent colour. It needs to be dark enough for white text on top.
-  accent: '#63303d', // TODO
+  // The one accent color. It needs to be dark enough for white text on top.
+  accent: '#57307a',
 
-  // type: 'whatsapp' (id = phone in international format, digits only) or 'messenger' (id = page name).
+  // id: a full link, a Messenger page name (type 'messenger'), or a WhatsApp number (type 'whatsapp').
   // While id is empty, the button opens the contact page.
-  chat: { type: 'whatsapp', id: '' }, // TODO
+  chat: { type: 'messenger', id: 'https://www.facebook.com/share/1KB31ephx2/' },
 
   // % off when a bed and a mattress of the same size are bought together.
   bundlePercent: 10,
 
   delivery: [
     { id: 'pickup', label: 'Collect from the showroom', fee: 0, needsAddress: false, note: 'We call you when it is ready' },
-    { id: 'city', label: 'Delivery in the city', fee: 25, freeFrom: 800, needsAddress: true, note: 'Carried to the room you choose' },
-    { id: 'country', label: 'Delivery outside the city', fee: 90, needsAddress: true, note: 'We call to agree the day' },
+    { id: 'city', label: 'Delivery in the city', fee: 50000, freeFrom: 2000000, needsAddress: true, note: 'Carried to the room you choose' },
+    { id: 'country', label: 'Delivery outside the city', fee: 150000, needsAddress: true, note: 'We call to agree the day' },
   ],
   // Delivery time for items that are made after you order.
   madeToOrderDays: [21, 35],
@@ -43,18 +45,18 @@ export default {
 
   // Set enabled: false to hide a method. Orders arrive as "unpaid"; you mark them paid in the admin.
   payments: {
-    card: { enabled: true, label: 'Card', note: 'We send you a secure payment link once we confirm the order.' },
+    card: { enabled: false, label: 'Card', note: 'We send you a secure payment link once we confirm the order.' },
     bank: {
       enabled: true, label: 'Bank transfer', note: 'Account details appear after you place the order.',
-      details: [], // TODO e.g. [['Bank', 'My Bank'], ['Account name', 'My Store Ltd'], ['Account number', '123456']]
+      details: [['Дансны дугаар', '5085866699'], ['Хүлээн авагч', 'С.Энхтуул']], // TODO add the bank name: ['Банк', '…']
     },
     qr: {
-      enabled: true, label: 'QR payment', note: 'Scan and pay from your banking app after you place the order.',
+      enabled: false, label: 'QR payment', note: 'Scan and pay from your banking app after you place the order.',
       image: '', // TODO e.g. '/img/payment-qr.png'
     },
-    installments: { enabled: true, label: 'Installments', note: 'We call you to agree the plan before anything is charged.' },
+    installments: { enabled: false, label: 'Installments', note: 'We call you to agree the plan before anything is charged.' },
   },
 
   sizes: [90, 120, 140, 160, 180, 200].map((w) => ({ width: w, length: 200 })),
-  finderBudgets: [400, 700, 1000],
+  finderBudgets: [1500000, 2500000, 3500000],
 };

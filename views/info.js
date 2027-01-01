@@ -3,7 +3,7 @@ import { html, t, money } from '../lib/util.js';
 import { layout, chatUrl } from './layout.js';
 import { hours } from './shop.js';
 
-const { store } = config;
+const { store, unit: U = 'cm' } = config;
 const tel = `tel:${store.phone.replace(/[^+\d]/g, '')}`;
 
 export const sizeGuide = (ctx) => {
@@ -13,10 +13,10 @@ export const sizeGuide = (ctx) => {
 <div class="guide"><div class="plan"><svg viewBox="-26 -22 ${big + 95} 236" role="img" aria-label="${t('Mattress sizes drawn to scale')}">
   ${[...config.sizes].reverse().map((s) => html`<rect data-w="${s.width}" x="0" y="0" width="${s.width}" height="${s.length}" rx="5" class="${s.width === 160 ? 'on' : ''}"/>`)}
   <g class="person" transform="translate(${big + 34} 25)"><circle cx="0" cy="11" r="11"/><path d="M-17 34a10 10 0 0 1 10-9H7a10 10 0 0 1 10 9l3 50a4 4 0 0 1-8 1L9 48l-1 52 3 70a5 5 0 0 1-9 1L0 108l-2 63a5 5 0 0 1-9-1l3-70-1-52-3 37a4 4 0 0 1-8-1z"/></g>
-  <path class="rule" id="w-rule" d="M0 -8H160M0 -12V-4M160 -12V-4"/><text id="w-text" x="80" y="-12" text-anchor="middle">160 cm</text><path class="rule" d="M-8 0V200M-12 0H-4M-12 200H-4"/><text transform="translate(-12 100) rotate(-90)" text-anchor="middle">200 cm</text></svg></div>
-<div><div class="opts" id="sizes">${config.sizes.map((s) => html`<label class="opt"><input type="radio" name="w" value="${s.width}" ${s.width === 160 && 'checked'}><span>${s.width} cm</span></label>`)}</div>
+  <path class="rule" id="w-rule" d="M0 -8H160M0 -12V-4M160 -12V-4"/><text id="w-text" x="80" y="-12" text-anchor="middle">160 ${U}</text><path class="rule" d="M-8 0V200M-12 0H-4M-12 200H-4"/><text transform="translate(-12 100) rotate(-90)" text-anchor="middle">200 ${U}</text></svg></div>
+<div><div class="opts" id="sizes">${config.sizes.map((s) => html`<label class="opt"><input type="radio" name="w" value="${s.width}" ${s.width === 160 && 'checked'}><span>${s.width} ${U}</span></label>`)}</div>
   <label class="height">${t('Your height in cm')}<input type="number" id="height" min="100" max="220" inputmode="numeric" placeholder="175"></label><p id="fit" class="hint" aria-live="polite" data-ok="${t('200 cm is long enough. You have {n} cm to spare.')}" data-no="${t('200 cm will feel short. Ask us about a longer mattress.')}">${t('Your mattress should be at least 15 cm longer than you are.')}</p></div></div>
-<div class="scroll" tabindex="0"><table class="table"><thead><tr><th>${t('Mattress size')}</th><th>${t('Good for')}</th><th>${t('Width per person')}</th><th>${t('Smallest comfortable room')}</th></tr></thead><tbody>${config.sizes.map((s) => html`<tr><th scope="row">${s.width} × ${s.length} cm</th><td>${uses[s.width] || ''}</td><td>${s.width < 140 ? s.width : s.width / 2} cm</td><td>${s.width + (s.width < 140 ? 70 : 140)} × ${s.length + 80} cm</td></tr>`)}</tbody></table></div>
+<div class="scroll" tabindex="0"><table class="table"><thead><tr><th>${t('Mattress size')}</th><th>${t('Good for')}</th><th>${t('Width per person')}</th><th>${t('Smallest comfortable room')}</th></tr></thead><tbody>${config.sizes.map((s) => html`<tr><th scope="row">${s.width} × ${s.length} ${U}</th><td>${uses[s.width] || ''}</td><td>${s.width < 140 ? s.width : s.width / 2} ${U}</td><td>${s.width + (s.width < 140 ? 70 : 140)} × ${s.length + 80} ${U}</td></tr>`)}</tbody></table></div>
 <p class="muted">${t('Room sizes leave 60 to 70 cm to walk along the open sides and at the foot. Bed frames add 10 to 20 cm to the mattress size. Each product page shows the exact outer dimensions.')}</p>
 <div class="row"><a class="btn" href="/shop?category=Mattresses">${t('See mattresses')}</a><a class="btn ghost" href="/finder">${t('Find my mattress')}</a></div></div>` });
 };
@@ -28,7 +28,7 @@ export const contact = (ctx, { sent, f = {}, error } = {}) => {
   const m = store.map, d = 0.006;
   const directions = `https://www.google.com/maps/search/?api=1&query=${m ? `${m.lat},${m.lng}` : encodeURIComponent(`${store.address}, ${store.city}`)}`;
   return layout(ctx, { title: t('Contact'), description: t('Showroom address, phone number and opening hours.'), main: html`<div class="wrap page"><h1>${t('Contact us')}</h1><div class="split"><div>
-<p class="lead">${store.address}<br>${store.city}</p><p><a href="${tel}">${store.phone}</a><br><a href="mailto:${store.email}">${store.email}</a></p>${hours()}<div class="row"><a class="btn" href="${directions}" target="_blank" rel="noopener">${t('Get directions')}</a>${config.chat.id && html`<a class="btn ghost" href="${chatUrl()}" target="_blank" rel="noopener">${t('Chat with us')}</a>`}</div>
+<p class="lead">${store.address}<br>${store.city}</p><p><a href="${tel}">${store.phone}</a>${store.email && html`<br><a href="mailto:${store.email}">${store.email}</a>`}</p>${hours()}<div class="row"><a class="btn" href="${directions}" target="_blank" rel="noopener">${t('Get directions')}</a>${config.chat.id && html`<a class="btn ghost" href="${chatUrl()}" target="_blank" rel="noopener">${t('Chat with us')}</a>`}</div>
 ${m ? html`<iframe class="map" title="${t('Map of the showroom')}" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${m.lng - d},${m.lat - d / 2},${m.lng + d},${m.lat + d / 2}&marker=${m.lat},${m.lng}"></iframe>` : ''}</div>
 <div>${sent ? html`<p class="ok" role="status">${t('Thank you. We have your message and will get back to you.')}</p>` : html`<form method="post" action="/contact" class="form panel"><h2>${t('Send a message')}</h2>${error && html`<p class="warn" role="alert">${error}</p>`}<label>${t('Name')}<input name="name" required maxlength="120" autocomplete="name" value="${f.name || ''}"></label><label>${t('Phone or email')}<input name="contact" required maxlength="120" value="${f.contact || ''}"></label><label>${t('Message')}<textarea name="text" required rows="5" maxlength="2000">${f.text || ''}</textarea></label><button class="btn">${t('Send message')}</button></form>`}</div></div></div>` });
 };

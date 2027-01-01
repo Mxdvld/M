@@ -7,11 +7,13 @@ ADMIN_PASSWORD='choose-a-long-one' npm start   # http://localhost:3000, admin at
 npm test
 ```
 
+The sample catalogue is added the first time the server starts. To load it again, stop the server and delete the `data/` folder (this also deletes orders).
+
 Without `ADMIN_PASSWORD`, a random one is printed each time the server starts.
 
 ## Before you open
 
-1. Fill in the `TODO` lines in `config.js`: name, address, phone, hours, language, currency, accent color, chat, payment details. The server lists what is missing when it starts.
+1. Check `config.js`: store details, language, currency, accent color, chat link and payment details. The server lists what is missing when it starts.
 2. Replace the sample products, prices and photos in the admin panel. The sample pictures are computer renders, not real products. Products without one show "Photo coming soon".
    For the home page, replace the files in `public/img/home/` and keep the names. Each has a wide version (2000 × 1200) and a `-tall` one for phones (1080 × 1300).
 3. In Admin > Reviews, press **Delete example reviews**.

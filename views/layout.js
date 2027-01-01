@@ -22,6 +22,7 @@ export const picture = (src, alt, sizes, cls = '', eager = false) => {
 export const chatUrl = () => {
   const { type, id } = config.chat;
   if (!id) return '/contact';
+  if (/^https:\/\//.test(id)) return id;
   return type === 'messenger' ? `https://m.me/${encodeURIComponent(id)}` : `https://wa.me/${String(id).replace(/\D/g, '')}`;
 };
 
@@ -51,13 +52,13 @@ export function layout(ctx, { title, description = '', main, head = '', cls = ''
   const full = title ? `${title} | ${store.name}` : `${store.name}: ${t('mattresses, beds and furniture in {city}', { city: store.city })}`;
   const url = ctx.origin + ctx.path;
   return html`<!doctype html>
-<html lang="${config.language}" style="--accent:${config.accent}">
+<html lang="${config.language}" data-unit="${config.unit}" style="--accent:${config.accent}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${full}</title><meta name="description" content="${description}"><meta name="theme-color" content="#f5f2ed">
 <link rel="canonical" href="${url}"><meta property="og:title" content="${full}"><meta property="og:description" content="${description}">
 <meta property="og:image" content="${ctx.origin}${ctx.ogImage || '/img/home/bedroom.webp'}">
-<link rel="icon" href="/img/icon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/geologica-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/geologica-${['mn', 'ru', 'kk', 'uk', 'bg'].includes(config.language) ? 'cyrillic' : 'latin'}-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css"><script type="module" src="/js/site.js"></script>${head}
 </head>
 <body class="${cls}">
@@ -66,7 +67,7 @@ export function layout(ctx, { title, description = '', main, head = '', cls = ''
   <details class="menu"><summary aria-label="${t('Menu')}">${icon('menu')}</summary>
     <nav aria-label="${t('Menu')}">${CATEGORIES.map((c) => html`<a href="/shop?category=${c}">${t(c)}</a>`)}
       <a class="sub" href="/finder">${t('Mattress finder')}</a><a class="sub" href="/size-guide">${t('Size guide')}</a><a class="sub" href="/about">${t('About us')}</a><a class="sub" href="/contact">${t('Contact')}</a><a class="sub" href="/faq">${t('Questions')}</a></nav></details>
-  <a class="logo" href="/">${store.name}</a>
+  <a class="logo" href="/">${store.logo || store.name}</a>
   <nav class="wide" aria-label="${t('Categories')}">${CATEGORIES.map((c) => html`<a href="/shop?category=${c}" ${ctx.category === c && 'aria-current=page'}>${t(c)}</a>`)}<a href="/finder" ${ctx.path === '/finder' && 'aria-current=page'}>${t('Mattress finder')}</a></nav>
   <div class="tools" id="tools">
     <details class="find"><summary class="ico" aria-label="${t('Search')}">${icon('search')}</summary>
@@ -77,12 +78,12 @@ export function layout(ctx, { title, description = '', main, head = '', cls = ''
 </div></header>
 <main id="main">${main}</main>
 <footer><div class="wrap foot">
-  <div><p class="logo">${store.name}</p><p>${store.address}<br>${store.city}</p><p><a href="tel:${store.phone.replace(/[^+\d]/g, '')}">${store.phone}</a><br><a href="mailto:${store.email}">${store.email}</a></p></div>
+  <div><p class="logo">${store.name}</p><p>${store.address}<br>${store.city}</p><p><a href="tel:${store.phone.replace(/[^+\d]/g, '')}">${store.phone}</a>${store.email && html`<br><a href="mailto:${store.email}">${store.email}</a>`}</p></div>
   <nav aria-label="${t('Shop')}"><h2>${t('Shop')}</h2>${CATEGORIES.map((c) => html`<a href="/shop?category=${c}">${t(c)}</a>`)}</nav>
   <nav aria-label="${t('Help')}"><h2>${t('Help')}</h2><a href="/finder">${t('Mattress finder')}</a><a href="/size-guide">${t('Size guide')}</a><a href="/compare">${t('Compare products')}</a><a href="/delivery">${t('Delivery and returns')}</a><a href="/faq">${t('Questions')}</a></nav>
   <nav aria-label="${t('Store')}"><h2>${t('Store')}</h2><a href="/about">${t('About us')}</a><a href="/contact">${t('Contact')}</a>${store.hours.map(([d, h]) => html`<p>${t(d)}<br>${h}</p>`)}</nav>
 </div></footer>
-${ctx.path !== '/checkout' && html`<a class="chat" href="${chatUrl()}" ${config.chat.id && 'target=_blank rel=noopener'}>${icon('chat')}<span>${t('Chat with us')}</span></a>`}
+${!['/checkout', '/cart'].includes(ctx.path) && html`<a class="chat" href="${chatUrl()}" ${config.chat.id && 'target=_blank rel=noopener'}>${icon('chat')}<span>${t('Chat with us')}</span></a>`}
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="application/json" id="strings">${json(clientStrings())}</script>
 </body></html>`;

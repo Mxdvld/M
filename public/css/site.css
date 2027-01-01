@@ -2,7 +2,7 @@
 @font-face{font-family:Geologica;src:url(/fonts/geologica-latin-ext-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+100-130,U+132-151,U+154-2BA,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C0}
 @font-face{font-family:Geologica;src:url(/fonts/geologica-cyrillic-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+301,U+400-45F,U+490-491,U+4B0-4B1,U+2116}
 @font-face{font-family:Geologica;src:url(/fonts/geologica-cyrillic-ext-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+460-48F,U+492-4AF,U+4B2-52F}
-:root{--bg:#f5f2ed;--card:#ece7df;--paper:#fcfaf7;--ink:#2a2422;--soft:#6a605a;--line:#d9d1c6;--edge:#8b8078;--accent:#63303d;--ok:#3f5a42;--r:6px;--gap:clamp(1rem,3vw,2rem);--space:clamp(3.5rem,9vw,7rem)}
+:root{--bg:#f5f2ed;--card:#ece7df;--paper:#fcfaf7;--ink:#2a2422;--soft:#6a605a;--line:#d9d1c6;--edge:#8b8078;--accent:#57307a;--ok:#3f5a42;--r:6px;--gap:clamp(1rem,3vw,2rem);--space:clamp(3.5rem,9vw,7rem)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scroll-padding-top:5rem}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.6 Geologica,system-ui,sans-serif;font-weight:350;overflow-wrap:break-word}
@@ -104,3 +104,4 @@ footer{background:var(--card);padding-block:3rem 6rem}.foot{display:grid;grid-te
 html{-webkit-tap-highlight-color:transparent}legend{padding:0}.qty{flex-wrap:wrap}.lines li>*{min-width:0}
 @media(max-width:699px){.lines li{grid-template-columns:84px minmax(0,1fr) auto;gap:.85rem}}
 .cats .noimg,.picks .noimg,.lines .noimg,.thumb.noimg,.compare .noimg{width:100%;border-radius:var(--r)}.lines .noimg,.thumb.noimg{font-size:0}.thumb.noimg{width:56px}
+@media(max-width:699px){.qty .link{margin-left:0}}

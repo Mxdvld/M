@@ -1,5 +1,5 @@
 // Draws a box to scale with its measurements. Used by the server and by the product page.
-export function dimsSvg(w, d, h, label = '') {
+export function dimsSvg(w, d, h, label = '', unit = 'cm') {
   const c = Math.cos(Math.PI / 6), s = 0.5;
   // width runs down-right, depth runs up-right, height runs up
   const P = (x, y, z) => [x * c + y * c, x * s - y * s - z];
@@ -15,7 +15,7 @@ export function dimsSvg(w, d, h, label = '') {
     const len = Math.hypot(dx, dy), tx = (dx / len) * 4, ty = (dy / len) * 4;
     const [X1, Y1, X2, Y2] = [x1 + dx, y1 + dy, x2 + dx, y2 + dy];
     return `<path class="rule" d="M${X1} ${Y1}L${X2} ${Y2}M${X1 - tx} ${Y1 - ty}L${X1 + tx} ${Y1 + ty}M${X2 - tx} ${Y2 - ty}L${X2 + tx} ${Y2 + ty}"/>` +
-      `<text x="${(X1 + X2) / 2 + dx * 0.8}" y="${(Y1 + Y2) / 2 + dy * 0.8 + 4}" text-anchor="${anchor}">${text} cm</text>`;
+      `<text x="${(X1 + X2) / 2 + dx * 0.8}" y="${(Y1 + Y2) / 2 + dy * 0.8 + 4}" text-anchor="${anchor}">${text} ${unit}</text>`;
   };
   return `<svg class="dims" viewBox="0 0 360 235" role="img" aria-label="${label}">` +
     face('f-top', [0, 0, h], [w, 0, h], [w, d, h], [0, d, h]) + face('f-front', [0, 0, 0], [w, 0, 0], [w, 0, h], [0, 0, h]) + face('f-side', [w, 0, 0], [w, d, 0], [w, d, h], [w, 0, h]) +

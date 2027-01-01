@@ -74,7 +74,7 @@ export const product = (ctx, p, reviews, sent) => {
   const partnerCat = p.category === 'Beds' ? 'Mattresses' : 'Beds';
   const partners = sleeping ? visible().filter((x) => x.category === partnerCat).flatMap((x) => x.variants.filter((v) => v.stock > 0 || x.made_to_order).map((v) => ({ id: v.id, size: v.size, price: v.price, label: `${x.name}${x.colors.length > 1 ? `, ${v.color}` : ''}`, best: x.best_seller }))).sort((a, b) => b.best - a.best) : [];
   const gallery = [...p.images].sort((a, b) => (b.color === first.color) - (a.color === first.color));
-  const data = { id: p.id, made: p.made_to_order, lead: [p.lead_min, p.lead_max], madeLead: config.madeToOrderDays, currency: config.currency, lang: config.language, pct,
+  const data = { id: p.id, made: p.made_to_order, lead: [p.lead_min, p.lead_max], madeLead: config.madeToOrderDays, currency: config.currency, priceFormat: config.priceFormat, lang: config.language, pct,
     variants: p.variants, partners, text: { in: t('In stock'), few: t('Only {n} left'), made: t('Made to order'), out: t('Sold out in this size and color'), days: t('Delivered in {a} to {b} days'), dims: t('Width {w} cm, depth {d} cm, height {h} cm') } };
   const ld = { '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: p.description, category: p.category, image: p.images.map((i) => ctx.origin + i.src),
     offers: { '@type': 'AggregateOffer', priceCurrency: config.currency, lowPrice: p.price, highPrice: Math.max(...p.variants.map((v) => v.price)), offerCount: p.variants.length, availability: `https://schema.org/${p.made_to_order || p.stock ? 'InStock' : 'OutOfStock'}` },
@@ -100,7 +100,7 @@ export const product = (ctx, p, reviews, sent) => {
 <section class="facts"><div><h2>${t('About this product')}</h2><p>${p.description}</p>
   <dl class="spec"><div><dt>${t('Materials')}</dt><dd>${p.materials}</dd></div>${p.firmness && html`<div><dt>${t('Firmness')}</dt><dd><span class="meter" aria-hidden="true">${[1, 2, 3, 4, 5].map((n) => html`<i class="${n === p.firmness ? 'on' : ''}"></i>`)}</span> ${t(FIRMNESS[p.firmness])}</dd></div>`}
   <div><dt>${t('Warranty')}</dt><dd>${p.warranty_years === 1 ? t('1 year') : t('{n} years', { n: p.warranty_years })}</dd></div></dl></div>
-  <div><h2>${t('Dimensions')}</h2><div id="dims">${raw(dimsSvg(first.width, first.depth, first.height, t('Width {w} cm, depth {d} cm, height {h} cm', { w: first.width, d: first.depth, h: first.height })))}</div></div></section>
+  <div><h2>${t('Dimensions')}</h2><div id="dims">${raw(dimsSvg(first.width, first.depth, first.height, t('Width {w} cm, depth {d} cm, height {h} cm', { w: first.width, d: first.depth, h: first.height }), config.unit))}</div></div></section>
 <section id="reviews"><h2>${t('Reviews')}</h2>${reviews.length ? html`<div class="reviews">${reviews.map(review)}</div>` : html`<p class="muted">${t('No reviews yet. Be the first to share what you think.')}</p>`}
   ${sent ? html`<p class="ok" role="status">${t('Thank you. Your review will appear once we have read it.')}</p>` : html`<details class="write"><summary class="btn ghost">${t('Write a review')}</summary><form method="post" action="/product/${p.slug}/review" class="form">
     <fieldset class="rate"><legend>${t('Your rating')}</legend>${[1, 2, 3, 4, 5].map((n) => html`<label class="opt"><input type="radio" name="rating" value="${n}" required><span>${n} ★</span></label>`)}</fieldset>
@@ -174,7 +174,7 @@ export const finder = (ctx, a, results) => {
   : html`<div class="quiz"><h1>${t('Find your mattress')}</h1><p class="muted">${t('Four quick questions.')}</p><form action="/finder" id="quiz">
     ${q('position', t('How do you usually sleep?'), [['side', t('On my side')], ['back', t('On my back')], ['stomach', t('On my front')], ['mixed', t('I move around')]])}
     ${q('feel', t('What feels good to lie on?'), [['soft', t('Soft'), t('I like to sink in')], ['medium', t('Medium'), t('A bit of both')], ['firm', t('Firm'), t('I like a flat surface')], ['any', t('Not sure'), t('Go by how I sleep')]])}
-    ${q('size', t('Which size do you need?'), config.sizes.map((s) => [`${s.width}×${s.length}`, `${s.width} × ${s.length} cm`]))}
+    ${q('size', t('Which size do you need?'), config.sizes.map((s) => [`${s.width}×${s.length}`, `${s.width} × ${s.length} ${config.unit}`]))}
     ${q('budget', t('What would you like to spend?'), [...config.finderBudgets.map((b) => [String(b), t('Up to {price}', { price: money(b) })]), ['0', t('Show me everything')]])}
     <div class="row"><button type="button" class="btn ghost" id="back" hidden>${t('Back')}</button><button class="btn" id="finish">${t('Show my mattresses')}</button><span id="progress" class="muted"></span></div></form></div>`}</div>` });
 };
@@ -183,7 +183,7 @@ export const wishlist = (ctx, items) => layout(ctx, { title: t('Wishlist'), main
 
 export const compare = (ctx, items) => {
   const row = (label, f) => html`<tr><th scope="row">${label}</th>${items.map((p) => html`<td>${f(p)}</td>`)}</tr>`;
-  const dims = (p) => { const v = p.variants[0]; return `${v.width} × ${v.depth} × ${v.height} cm`; };
+  const dims = (p) => { const v = p.variants[0]; return `${v.width} × ${v.depth} × ${v.height} ${config.unit}`; };
   return layout(ctx, { title: t('Compare products'), main: html`<div class="wrap page"><h1>${t('Compare products')}</h1>${items.length ? html`<div class="scroll" tabindex="0"><table class="compare"><thead><tr><td></td>${items.map((p) => html`<th scope="col">${picture(p.images[0]?.src, '', '220px')}<a href="/product/${p.slug}">${p.name}</a><button class="link" data-toggle="cmp" data-id="${p.id}" aria-pressed="true" aria-label="${t('Remove {name}', { name: p.name })}">${t('Remove')}</button></th>`)}</tr></thead><tbody>
     ${row(t('Price'), (p) => (p.varies ? t('from {price}', { price: money(p.price) }) : money(p.price)))}${row(t('Sizes'), (p) => [...new Set(p.variants.map((v) => v.size))].join(', '))}${row(t('Smallest size, W × D × H'), dims)}
     ${items.some((p) => p.firmness) && row(t('Firmness'), (p) => (p.firmness ? t(FIRMNESS[p.firmness]) : '–'))}${row(t('Material'), (p) => t(p.material))}${row(t('Colors'), (p) => p.colors.map((c) => c.name).join(', '))}${row(t('Warranty'), (p) => (p.warranty_years === 1 ? t('1 year') : t('{n} years', { n: p.warranty_years })))}${row(t('Assembly'), (p) => (p.assembly_fee ? money(p.assembly_fee) : t('Not needed')))}${row(t('Availability'), (p) => (p.made_to_order ? t('Made to order') : p.stock ? t('In stock') : t('Sold out')))}</tbody></table></div>`

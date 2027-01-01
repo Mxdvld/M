@@ -67,7 +67,7 @@ function setupFilters() {
 function setupProduct() {
   const el = $('#product'), form = $('#buy'); if (!el || form.ready) return; form.ready = true;
   const d = JSON.parse(el.textContent), T = d.text;
-  const money = (n) => new Intl.NumberFormat(d.lang, { style: 'currency', currency: d.currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(n);
+  const money = (n) => d.priceFormat ? d.priceFormat.replace('{n}', n.toLocaleString('en-US')) : new Intl.NumberFormat(d.lang, { style: 'currency', currency: d.currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(n);
   const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]);
   const find = (size, color) => d.variants.find((v) => v.size === size && v.color === color);
   const usable = (v) => v && (v.stock > 0 || d.made);
@@ -96,7 +96,7 @@ function setupProduct() {
     for (const btn of [$('#add'), $('#bar-add')]) { btn.disabled = !ok; btn.textContent = ok ? text.add : text.soldout; }
     if (v) {
       $('#price').textContent = $('#bar-price').textContent = money(v.price); $('#old').textContent = v.old_price > v.price ? money(v.old_price) : ''; $('#bar-size').textContent = v.size;
-      $('#dims').innerHTML = dimsSvg(v.width, v.depth, v.height, fill(T.dims, { w: v.width, d: v.depth, h: v.height }));
+      $('#dims').innerHTML = dimsSvg(v.width, v.depth, v.height, fill(T.dims, { w: v.width, d: v.depth, h: v.height }), document.documentElement.dataset.unit);
     }
     const sel = $('#partner');
     if (sel && sel.dataset.size !== size) { sel.dataset.size = size; sel.replaceChildren(...d.partners.filter((p) => p.size === size).map((p) => new Option(`${p.label}, ${money(p.price)}`, p.id))); }
@@ -144,7 +144,7 @@ function setupGuide() {
   const plan = $('.plan'); if (!plan || plan.ready) return; plan.ready = true;
   $('#sizes').addEventListener('change', (e) => {
     const w = +e.target.value; $$('rect', plan).forEach((r) => r.classList.toggle('on', +r.dataset.w === w));
-    $('#w-rule').setAttribute('d', `M0 -8H${w}M0 -12V-4M${w} -12V-4`); $('#w-text').setAttribute('x', w / 2); $('#w-text').textContent = `${w} cm`;
+    $('#w-rule').setAttribute('d', `M0 -8H${w}M0 -12V-4M${w} -12V-4`); $('#w-text').setAttribute('x', w / 2); $('#w-text').textContent = `${w} ${document.documentElement.dataset.unit}`;
   });
   $('#height').addEventListener('input', (e) => { const h = +e.target.value, f = $('#fit'); if (h < 100 || h > 230) return; f.textContent = h + 15 <= 200 ? f.dataset.ok.replace('{n}', 200 - h) : f.dataset.no; });
 }

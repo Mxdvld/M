@@ -169,7 +169,7 @@ export const server = createServer((req, res) => handle(req, res).catch((e) => {
 
 const unset = [
   config.store.name === 'Store Name' && 'store name', config.store.city === 'Your City' && 'city', /^Showroom/.test(config.store.address) && 'address', /^\+00/.test(config.store.phone) && 'phone',
-  /example\.com$/.test(config.store.email) && 'email', !config.store.map && 'map position', !config.chat.id && 'chat account', config.payments.bank.enabled && !config.payments.bank.details.length && 'bank details', config.payments.qr.enabled && !config.payments.qr.image && 'payment QR image',
+  /example\.com$/.test(config.store.email) && 'email', !config.store.map && 'map position (optional)', !config.chat.id && 'chat account', config.payments.bank.enabled && !config.payments.bank.details.some(([k]) => /^(банк|bank)$/i.test(k)) && 'bank name', config.payments.qr.enabled && !config.payments.qr.image && 'payment QR image',
 ].filter(Boolean);
 const port = Number(process.env.PORT ?? 3000);
 server.listen(port, () => {
