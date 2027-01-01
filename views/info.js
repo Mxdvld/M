@@ -21,7 +21,7 @@ export const sizeGuide = (ctx) => {
 <div class="row"><a class="btn" href="/shop?category=Mattresses">${t('See mattresses')}</a><a class="btn ghost" href="/finder">${t('Find my mattress')}</a></div></div>` });
 };
 
-export const about = (ctx) => layout(ctx, { title: t('About us'), main: html`<div class="wrap page narrow"><h1>${t('Furniture you can try first')}</h1><p class="lead">${t('{name} sells mattresses, beds and furniture in {city}, online and in our showroom.', { name: store.name, city: store.city })}</p><img src="/img/products/scene-living.webp" alt="" width="2000" height="1200" class="wide-img">
+export const about = (ctx) => layout(ctx, { title: t('About us'), main: html`<div class="wrap page narrow"><h1>${t('Furniture you can try first')}</h1><p class="lead">${t('{name} sells mattresses, beds and furniture in {city}, online and in our showroom.', { name: store.name, city: store.city })}</p><img src="/img/home/living.webp" alt="" width="2000" height="1200" class="wide-img">
 <p>${t('A mattress is hard to choose from a screen. That is why everything is measured in centimetres, every price includes the details, and the showroom is open for a long lie-down.')}</p><p>${t('When you order, we call to confirm. We can carry your furniture to the right room, build it and take the packaging away.')}</p><div class="row"><a class="btn" href="/contact">${t('Visit the showroom')}</a><a class="btn ghost" href="/shop">${t('Browse products')}</a></div></div>` });
 
 export const contact = (ctx, { sent, f = {}, error } = {}) => {

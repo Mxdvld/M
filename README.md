@@ -12,7 +12,8 @@ Without `ADMIN_PASSWORD`, a random one is printed each time the server starts.
 ## Before you open
 
 1. Fill in the `TODO` lines in `config.js`: name, address, phone, hours, language, currency, accent color, chat, payment details. The server lists what is missing when it starts.
-2. Replace the sample products, prices and photos in the admin panel. The sample pictures are computer renders, not real products.
+2. Replace the sample products, prices and photos in the admin panel. The sample pictures are computer renders, not real products. Products without one show "Photo coming soon".
+   For the home page, replace the files in `public/img/home/` and keep the names. Each has a wide version (2000 × 1200) and a `-tall` one for phones (1080 × 1300).
 3. In Admin > Reviews, press **Delete example reviews**.
 4. Check the promises on the site are true for you: return days, warranty, delivery fees and times, room delivery, damage policy (`config.js`, `views/info.js`).
 
@@ -40,4 +41,4 @@ Run `npm run i18n -- xx`, fill in `locales/xx.json`, and set `language: 'xx'`. S
 
 ## Where things are
 
-`config.js` settings · `server.js` routes · `lib/shop.js` prices, orders, filters, finder · `lib/db.js` database · `lib/admin.js` admin · `views/` pages · `public/` styles, scripts, images · `tools/render_products.py` makes the sample pictures
+`config.js` settings · `server.js` routes · `lib/shop.js` prices, orders, filters, finder · `lib/db.js` database · `lib/admin.js` admin · `views/` pages · `public/` styles, scripts, images

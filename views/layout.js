@@ -56,7 +56,7 @@ export function layout(ctx, { title, description = '', main, head = '', cls = ''
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${full}</title><meta name="description" content="${description}"><meta name="theme-color" content="#f5f2ed">
 <link rel="canonical" href="${url}"><meta property="og:title" content="${full}"><meta property="og:description" content="${description}">
-<meta property="og:image" content="${ctx.origin}${ctx.ogImage || '/img/products/scene-bedroom.webp'}">
+<meta property="og:image" content="${ctx.origin}${ctx.ogImage || '/img/home/bedroom.webp'}">
 <link rel="icon" href="/img/icon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/geologica-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css"><script type="module" src="/js/site.js"></script>${head}
 </head>

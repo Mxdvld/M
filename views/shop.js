@@ -9,7 +9,7 @@ import { dimsSvg } from '../public/js/dims.js';
 
 const { store } = config;
 const pct = config.bundlePercent;
-const scene = (name, alt, eager) => html`<picture><source media="(max-width:699px)" srcset="/img/products/scene-${name}-tall.webp"><img src="/img/products/scene-${name}.webp" srcset="/img/products/scene-${name}-sm.webp 1000w, /img/products/scene-${name}.webp 2000w" sizes="100vw" width="2000" height="1200" alt="${alt}" ${eager ? 'fetchpriority=high' : 'loading=lazy'}></picture>`;
+const scene = (name, alt, eager) => html`<picture><source media="(max-width:699px)" srcset="/img/home/${name}-tall.webp"><img src="/img/home/${name}.webp" width="2000" height="1200" alt="${alt}" ${eager ? 'fetchpriority=high' : 'loading=lazy'}></picture>`;
 const stars = (n) => html`<span class="stars" role="img" aria-label="${t('{n} out of 5', { n })}">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
 const review = (r) => html`<figure class="review">${stars(r.rating)}<blockquote>${r.text}</blockquote><figcaption>${r.author}${r.product && html`, <a href="/product/${r.slug}">${r.product}</a>`}
   ${r.sample ? html`<span class="tag">${t('Example review')}</span>` : r.verified ? html`<span class="tag">${t('Verified purchase')}</span>` : ''}</figcaption></figure>`;
@@ -83,7 +83,7 @@ export const product = (ctx, p, reviews, sent) => {
   return layout({ ...ctx, category: p.category, ogImage: p.images[0]?.src }, { title: p.name, description: p.tagline, cls: 'has-buy', head: html`<script type="application/ld+json">${json(ld)}</script>`, main: html`
 <div class="wrap page"><nav class="crumbs" aria-label="${t('Breadcrumb')}"><a href="/shop">${t('Shop')}</a> / <a href="/shop?category=${p.category}">${t(p.category)}</a></nav>
 <div class="pdp"><div class="gallery"><div class="main-img" id="main-img">${picture(gallery[0]?.src, p.name, '(min-width:900px) 55vw, 100vw', '', true)}</div>
-  <div class="thumbs">${gallery.map((g, i) => html`<button data-src="${g.src}" data-color="${g.color || ''}" aria-label="${g.color ? t('Photo in {color}', { color: g.color }) : t('Photo {n}', { n: i + 1 })}" ${i === 0 && 'aria-current=true'}>${picture(g.src, '', '90px')}</button>`)}</div></div>
+  <div class="thumbs" ${gallery.length < 2 && 'hidden'}>${gallery.map((g, i) => html`<button data-src="${g.src}" data-color="${g.color || ''}" aria-label="${g.color ? t('Photo in {color}', { color: g.color }) : t('Photo {n}', { n: i + 1 })}" ${i === 0 && 'aria-current=true'}>${picture(g.src, '', '90px')}</button>`)}</div></div>
 <form class="buy" id="buy" action="/cart"><h1>${p.name}</h1><p class="lead">${p.tagline}</p>
   ${real.length > 0 && html`<p><a href="#reviews">${stars(Math.round(avg))} ${avg.toFixed(1)} (${real.length})</a></p>`}
   <p class="price big" aria-live="polite"><span id="price">${money(first.price)}</span> <s id="old">${first.old_price > first.price && money(first.old_price)}</s></p>
