@@ -36,7 +36,7 @@ export default {
 
   delivery: [
     { id: 'pickup', label: 'Collect from the showroom', fee: 0, needsAddress: false, note: 'We call you when it is ready' },
-    { id: 'city', label: 'Delivery in the city', fee: 50000, freeFrom: 2000000, needsAddress: true, note: 'Carried to the room you choose' },
+    { id: 'city', label: 'Delivery in the city', fee: 20000, freeFrom: 2000000, needsAddress: true, note: 'Carried to the room you choose' },
     { id: 'country', label: 'Delivery outside the city', fee: 150000, needsAddress: true, note: 'We call to agree the day' },
   ],
   // Delivery time for items that are made after you order.
@@ -48,7 +48,7 @@ export default {
     card: { enabled: false, label: 'Card', note: 'We send you a secure payment link once we confirm the order.' },
     bank: {
       enabled: true, label: 'Bank transfer', note: 'Account details appear after you place the order.',
-      details: [['Дансны дугаар', '5085866699'], ['Хүлээн авагч', 'С.Энхтуул']], // TODO add the bank name: ['Банк', '…']
+      details: [['Банк', 'Хаан банк'], ['Дансны дугаар', '5085866699'], ['Хүлээн авагч', 'С.Энхтуул']],
     },
     qr: {
       enabled: false, label: 'QR payment', note: 'Scan and pay from your banking app after you place the order.',
