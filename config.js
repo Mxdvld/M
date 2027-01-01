@@ -34,9 +34,10 @@ export default {
   // % off when a bed and a mattress of the same size are bought together.
   bundlePercent: 10,
 
+  // Add freeFrom: 2000000 to an option to make it free from that order amount.
   delivery: [
     { id: 'pickup', label: 'Collect from the showroom', fee: 0, needsAddress: false, note: 'We call you when it is ready' },
-    { id: 'city', label: 'Delivery in the city', fee: 20000, freeFrom: 2000000, needsAddress: true, note: 'Carried to the room you choose' },
+    { id: 'city', label: 'Delivery in the city', fee: 20000, needsAddress: true, note: 'Carried to the room you choose' },
     { id: 'country', label: 'Delivery outside the city', fee: 150000, needsAddress: true, note: 'We call to agree the day' },
   ],
   // Delivery time for items that are made after you order.

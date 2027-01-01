@@ -38,10 +38,14 @@ test('bundle discount needs a bed and mattress of the same size', () => {
   assert.equal(bundleDiscount([l('Beds', 'a', 500), l('Mattresses', 'a', 300), l('Mattresses', 'a', 900)], 10).discount, 140);
 });
 
-test('delivery is free from the threshold, counted after the discount', () => {
+test('delivery is free only from a threshold, when one is set', () => {
   const city = config.delivery.find((d) => d.id === 'city'), chair = find('finch-chair');
   assert.equal(quote([{ id: chair.id, qty: 1 }], { delivery: 'city' }).deliveryFee, city.fee);
-  assert.equal(quote([{ id: chair.id, qty: Math.ceil(city.freeFrom / chair.price) }], { delivery: 'city' }).deliveryFee, 0);
+  const before = city.freeFrom, fee = (qty) => quote([{ id: chair.id, qty }], { delivery: 'city' }).deliveryFee;
+  try {
+    delete city.freeFrom; assert.equal(fee(20), city.fee);
+    city.freeFrom = chair.price * 3; assert.equal(fee(2), city.fee); assert.equal(fee(3), 0);
+  } finally { if (before) city.freeFrom = before; else delete city.freeFrom; }
 });
 
 test('an order takes stock, and the customer page shows it', async () => {
