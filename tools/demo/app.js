@@ -51,7 +51,7 @@ async function show(html, top = true) {
   doc.body.prepend(note);
   document.body.className = doc.body.className;
   document.body.replaceChildren(...doc.body.childNodes);
-  if (top) scrollTo(0, 0);
+  if (top) scrollTo({ top: 0, behavior: 'instant' });
   if (site) site.setup(); else site = await import('../public/js/site.js');
 }
 
