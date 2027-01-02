@@ -162,7 +162,7 @@ test('files outside public are never served, and bad requests do not crash', asy
 
 test('showroom shows the real price, sizes and thickness of its mattresses', async () => {
   const page = await (await go('/showroom?m=coolmax-mattress')).text();
-  for (const text of ['729,000₮', '1,650,000₮', '1,290,000₮', '1,800,000₮', '25 см', '30 см']) assert.ok(page.includes(text), text);
+  for (const text of ['929,000₮', '1,650,000₮', '1,290,000₮', '1,800,000₮', '25 см', '30 см']) assert.ok(page.includes(text), text);
   assert.match(page, /data-model="1" aria-pressed="true"/);
   for (const slug of ['latex-mattress', 'coolmax-mattress', 'memory-mattress']) for (const v of catalog().find((p) => p.slug === slug).variants) assert.ok(page.includes(`data-id="${v.id}"`), `${slug} ${v.size}`);
   assert.equal((await go('/js/vendor/three.module.min.js')).status, 200);
@@ -209,7 +209,7 @@ test('beds from the store keep their prices and leave unknown facts out', async 
   assert.deepEqual(prices('s302-bed'), { '150×200': 2511000, '180×200': 2691000 }); assert.deepEqual(prices('s262-bed'), { '180×200': 2240000 });
   assert.deepEqual(['leaf', 'tray', 'cone', 'hourglass'].map((n) => find(`${n}-table`).price), [220000, 220000, 330000, 330000]); assert.equal(find('air-pillow').price, 159000); assert.equal(find('mesh-pillow').price, 119000);
   assert.ok(catalog().find((p) => p.slug === 'latex-mattress').variants.every((v) => !v.old_price), 'Latex is at its normal price');
-  assert.deepEqual(prices('latex-mattress'), { '150×200': 729000, '160×200': 779000, '180×200': 789000 });
+  assert.deepEqual(prices('latex-mattress'), { '150×200': 929000, '160×200': 979000, '180×200': 989000 });
   assert.deepEqual(prices('coolgel-mattress'), { '150×200': 1250000, '180×200': 1420000 });
   for (const p of catalog()) for (const v of p.variants) assert.ok(!v.old_price || v.old_price > v.price, `${p.slug} ${v.size}`);
   const html = await (await go('/product/navy-bed')).text();
