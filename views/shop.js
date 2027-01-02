@@ -66,6 +66,10 @@ export const shop = (ctx, { f, facets, items }) => {
 </form></div>` });
 };
 
+// From the store's own leaflets: how every mattress is packed, and how the pocket springs are made.
+const arrival = (p) => html`<section class="arrival"><figure><img src="/img/info/rolled.webp" alt="${t('A rolled mattress and its box')}" width="630" height="790" loading="lazy"><figcaption><h2>${t('It comes in a box')}</h2><p>${t('The mattress is pressed, rolled and packed in a compact box, so it is easy to carry up the stairs. Open it and it goes back to its own shape by itself.')}</p></figcaption></figure>
+  ${p.material === 'Тусгаарлагдсан пүрш' && html`<figure><img src="/img/info/springs.webp" alt="${t('Three steel springs')}" width="700" height="550" loading="lazy"><figcaption><h2>${t('Springs that keep their height')}</h2><p>${t('Each spring is carbon steel, hardened several times, and sits in its own pocket. It returns to its original height after you get up.')}</p></figcaption></figure>`}</section>`;
+
 export const product = (ctx, p, reviews, sent) => {
   const first = p.variants.find((v) => v.size === ctx.size && (v.stock > 0 || p.made_to_order)) || p.variants.find((v) => v.stock > 0 && v.size === '160×200') || p.variants.find((v) => v.stock > 0) || p.variants[0] || { price: 0, size: '' };
   const sizes = [...new Set(p.variants.map((v) => v.size))];
@@ -107,6 +111,7 @@ export const product = (ctx, p, reviews, sent) => {
   <dl class="spec">${p.materials && html`<div><dt>${t('Materials')}</dt><dd>${p.materials}</dd></div>`}${p.category === 'Beds' && !p.ask && !first.width && html`<div><dt>${t('Mattress size')}</dt><dd>${sizes.join(', ')} ${config.unit}</dd></div>`}${p.firmness && html`<div><dt>${t('Firmness')}</dt><dd><span class="meter" aria-hidden="true">${[1, 2, 3, 4, 5].map((n) => html`<i class="${n === p.firmness ? 'on' : ''}"></i>`)}</span> ${t(FIRMNESS[p.firmness])}</dd></div>`}
   ${p.warranty_years > 0 && html`<div><dt>${t('Warranty')}</dt><dd>${p.warranty_years === 1 ? t('1 year') : t('{n} years', { n: p.warranty_years })}</dd></div>`}</dl></div>
   <div ${!first.width && 'hidden'}><h2>${t('Dimensions')}</h2><div id="dims">${first.width > 0 && raw(dimsSvg(first.width, first.depth, first.height, t(first.height ? 'Width {w} cm, depth {d} cm, height {h} cm' : 'Width {w} cm, depth {d} cm', { w: first.width, d: first.depth, h: first.height }), config.unit))}</div></div></section>
+${p.category === 'Mattresses' && arrival(p)}
 <section id="reviews"><h2>${t('Reviews')}</h2>${reviews.length ? html`<div class="reviews">${reviews.map(review)}</div>` : html`<p class="muted">${t('No reviews yet. Be the first to share what you think.')}</p>`}
   ${sent ? html`<p class="ok" role="status">${t('Thank you. Your review will appear once we have read it.')}</p>` : html`<details class="write"><summary class="btn ghost">${t('Write a review')}</summary><form method="post" action="/product/${p.slug}/review" class="form">
     <fieldset class="rate"><legend>${t('Your rating')}</legend>${[1, 2, 3, 4, 5].map((n) => html`<label class="opt"><input type="radio" name="rating" value="${n}" required><span>${n} ★</span></label>`)}</fieldset>

@@ -179,22 +179,22 @@ test('shoppers never learn how many are left', async () => {
 
 test('a category shows in the menus once it has a product', async () => {
   const has = async () => (await (await go('/')).text()).includes('category=Tables');
-  assert.equal(await has(), false);
-  const id = db.prepare("INSERT INTO products (slug,name,category) VALUES ('t','T','Tables')").run().lastInsertRowid; invalidate();
-  assert.equal(await has(), true);
-  db.prepare('DELETE FROM products WHERE id = ?').run(id); invalidate();
+  const show = (n) => { db.prepare("UPDATE products SET active = ? WHERE category = 'Tables'").run(n); invalidate(); };
+  show(0); assert.equal(await has(), false);
+  show(1); assert.equal(await has(), true);
 });
 
 test('a product without a price can be seen and asked about, never bought or priced', async () => {
+  db.prepare("DELETE FROM variants WHERE product_id = (SELECT id FROM products WHERE slug = 'woven-bed')").run(); invalidate();
   const r = (q) => search(new URLSearchParams(q)).items.map((p) => p.slug);
-  const html = await (await go('/product/arch-bed')).text();
+  const html = await (await go('/product/woven-bed')).text();
   assert.ok(html.includes(t('Ask for the price')));
   for (const bad of ['id="add"', 'id="bar-add"', 'application/ld+json', '>0₮']) assert.ok(!html.includes(bad), bad);
   assert.ok(!(await (await go('/shop?category=Beds')).text()).includes('>0₮'));
-  assert.ok(r({ category: 'Beds' }).includes('arch-bed'));
-  for (const q of [{ max: 9000000 }, { min: 1 }, { size: '180×200' }]) assert.ok(!r({ category: 'Beds', ...q }).includes('arch-bed'));
-  for (const sort of ['low', 'high']) assert.ok(r({ category: 'Beds', sort }).indexOf('arch-bed') > r({ category: 'Beds', sort }).indexOf('navy-bed'));
-  const both = catalog().filter((p) => ['arch-bed', 'navy-bed'].includes(p.slug)).map((p) => p.id);
+  assert.ok(r({ category: 'Beds' }).includes('woven-bed'));
+  for (const q of [{ max: 9000000 }, { min: 1 }, { size: '180×200' }]) assert.ok(!r({ category: 'Beds', ...q }).includes('woven-bed'));
+  for (const sort of ['low', 'high']) assert.ok(r({ category: 'Beds', sort }).indexOf('woven-bed') > r({ category: 'Beds', sort }).indexOf('navy-bed'));
+  const both = catalog().filter((p) => ['woven-bed', 'navy-bed'].includes(p.slug)).map((p) => p.id);
   for (const [path, cookie] of [['/compare', `cmp=${both.join('.')}`], ['/wishlist', `wish=${both.join('.')}`], ['/', ''], ['/shop?category=Pillows', '']]) {
     const page = await go(path, { headers: { cookie } }); assert.equal(page.status, 200, path); assert.ok(!(await page.text()).includes('>0₮'), path);
   }
@@ -204,6 +204,10 @@ test('beds from the store keep their prices and leave unknown facts out', async 
   const prices = (slug) => Object.fromEntries(catalog().find((p) => p.slug === slug).variants.map((v) => [v.size, v.price]));
   assert.deepEqual(prices('navy-bed'), { '150×200': 2700000, '180×200': 2880000 });
   assert.deepEqual(prices('hybrid-bed'), { '100×200': 1350000, '120×200': 1450000, '150×200': 1550000, '180×200': 1650000 });
+  assert.deepEqual(prices('split-headboard-bed'), { '150×200': 2850000, '180×200': 2950000 }); assert.deepEqual(prices('arch-bed'), { '150×200': 2850000, '180×200': 2950000 });
+  assert.deepEqual(prices('gold-corner-bed'), { '150×200': 2590000, '180×200': 2690000 }); assert.deepEqual(prices('tufted-bed'), { '180×200': 3300000 });
+  assert.deepEqual(prices('s302-bed'), { '150×200': 2511000, '180×200': 2691000 }); assert.deepEqual(prices('s262-bed'), { '180×200': 2240000 });
+  assert.deepEqual(['leaf', 'tray', 'cone', 'hourglass'].map((n) => find(`${n}-table`).price), [220000, 220000, 330000, 330000]); assert.equal(find('air-pillow').price, 159000); assert.equal(find('mesh-pillow').price, 119000);
   assert.deepEqual(prices('latex-mattress'), { '150×200': 729000, '160×200': 779000, '180×200': 789000 });
   assert.deepEqual(prices('coolgel-mattress'), { '150×200': 1250000, '180×200': 1420000 });
   for (const p of catalog()) for (const v of p.variants) assert.ok(!v.old_price || v.old_price > v.price, `${p.slug} ${v.size}`);

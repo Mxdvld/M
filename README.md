@@ -16,7 +16,7 @@ Without `ADMIN_PASSWORD`, a random one is printed each time the server starts.
 1. Check `config.js`: store details, language, currency, accent color, chat link and payment details. The server lists what is missing when it starts.
 2. Check the catalogue in the admin panel. Stock numbers start at a placeholder of 5 for every size. Shoppers only see "in stock" or "sold out", never a number, so keep them roughly right.
    A product without sizes shows "Ask for the price" with the chat and phone buttons. A width, warranty or delivery time of 0 means "not known" and is not shown.
-   A category appears in the menus once it has a product in it, so Tables stays hidden until the first table is added.
+   A category appears in the menus once it has a product in it.
 3. Check the promises on the site are true for you: return days, warranty, delivery fees and times, room delivery, damage policy (`config.js`, `views/info.js`).
 
 To start with no products, set `FIRST_CATALOGUE=false` before the first start.
