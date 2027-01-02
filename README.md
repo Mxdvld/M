@@ -29,9 +29,21 @@ To start with no sample products, set `SAMPLE_DATA=false` before the first start
 | `SITE_URL` | Public address, e.g. `https://shop.example`. Needed for correct links and secure cookies |
 | `TRUST_PROXY=1` | Set only when the server runs behind a reverse proxy |
 | `DATA_DIR` | Folder for the database and uploaded photos (default `data/`). Back this up |
-| `PORT` | Default 3000 |
+| `PORT`, `HOST` | Default 3000 on all addresses |
+| `SAMPLE_DATA` | First start only: `false` adds no samples, `hidden` adds them switched off |
 
 Use hosting that keeps files between restarts, such as a small server or a container with a volume mounted at `/data`. Serverless hosting will lose your orders.
+
+## Going online
+
+On a fresh Ubuntu 24.04 server, as root, with your own domain:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/Mxdvld/M/claude/wonderful-cray-r1mkbh/deploy/setup.sh
+bash setup.sh your-domain.mn
+```
+
+Then point the domain's A records (`@` and `www`) to the server's IP address. HTTPS turns on by itself. Run the same command again to update. Nightly backups are kept in `/var/lib/store/backups`; copy them off the server now and then.
 
 ## Payments
 

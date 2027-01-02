@@ -172,7 +172,7 @@ const unset = [
   /example\.com$/.test(config.store.email) && 'email', !config.store.map && 'map position (optional)', !config.chat.id && 'chat account', config.payments.bank.enabled && !config.payments.bank.details.some(([k]) => /^(банк|bank)$/i.test(k)) && 'bank name', config.payments.qr.enabled && !config.payments.qr.image && 'payment QR image',
 ].filter(Boolean);
 const port = Number(process.env.PORT ?? 3000);
-server.listen(port, () => {
+server.listen(port, process.env.HOST, () => {
   console.log(`Store running on http://localhost:${server.address().port}`);
   if (unset.length) console.log(`Still to fill in in config.js: ${unset.join(', ')}`);
 });

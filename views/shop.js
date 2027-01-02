@@ -27,14 +27,14 @@ export const home = (ctx, reviews) => {
   <div class="wrap"><div class="hero-text"><h1>${t('Bed and mattress together, {n}% off', { n: pct })}</h1>
   <p>${t('Pick any bed and any mattress in the same size. The discount comes off in your cart.')}</p>
   <div class="row"><a class="btn" href="/shop?category=Beds">${t('Choose a bed')}</a><a class="btn ghost" href="/finder">${t('Find my mattress')}</a></div></div></div></section>
-<section class="wrap"><h2>${t('Shop by category')}</h2><div class="cats">${cats.map(({ c, p }) => html`<a href="/shop?category=${c}">${picture(p.images[0]?.src, '', '(min-width:900px) 33vw, 50vw')}<span>${t(c)}</span></a>`)}</div></section>
+${cats.length > 0 && html`<section class="wrap"><h2>${t('Shop by category')}</h2><div class="cats">${cats.map(({ c, p }) => html`<a href="/shop?category=${c}">${picture(p.images[0]?.src, '', '(min-width:900px) 33vw, 50vw')}<span>${t(c)}</span></a>`)}</div></section>`}
 ${best.length > 0 && html`<section class="wrap"><div class="head"><h2>${t('Best sellers')}</h2><a href="/shop">${t('See everything')}</a></div>${grid(best, ctx)}</section>`}
 <section class="band"><div class="wrap finder-promo"><div><h2>${t('Not sure which mattress?')}</h2><p>${t('Tell us how you sleep, what feels good and what you want to spend. Four questions, three suggestions.')}</p><a class="btn light" href="/finder">${t('Start the mattress finder')}</a></div>
   <ol class="scale" aria-label="${t('Firmness')}">${Object.entries(FIRMNESS).map(([n, l]) => html`<li style="--n:${n}"><span>${t(l)}</span></li>`)}</ol></div></section>
 <section class="wrap split why"><div>${scene('living', t('Living room with a light sofa, round coffee tables and an armchair'))}</div><div><h2>${t('Why buy from us')}</h2><dl>
   <dt>${t('Try before you buy')}</dt><dd>${t('Lie down, sit down and open the drawers in our showroom in {city}.', { city: store.city })}</dd>
   <dt>${t('We carry it in and build it')}</dt><dd>${t('Choose delivery to your room and add assembly at checkout. You see both fees before you order.')}</dd>
-  <dt>${t('Up to {n} years of warranty', { n: maxWarranty(items) })}</dt><dd>${t('Every product page shows how long that item is covered.')}</dd>
+  ${maxWarranty(items) > 0 && html`<dt>${t('Up to {n} years of warranty', { n: maxWarranty(items) })}</dt><dd>${t('Every product page shows how long that item is covered.')}</dd>`}
   <dt>${t('{n} days to return', { n: config.returnDays })}</dt><dd><a href="/delivery">${t('Read how returns work')}</a></dd></dl></div></section>
 ${reviews.length > 0 && html`<section class="wrap"><h2>${t('What customers say')}</h2><div class="reviews">${reviews.map(review)}</div></section>`}
 <section class="wrap split showroom"><div><h2>${t('Visit the showroom')}</h2><p>${store.address}<br>${store.city}</p>${hours()}<div class="row"><a class="btn" href="/contact">${t('Get directions')}</a><a class="btn ghost" href="tel:${store.phone.replace(/[^+\d]/g, '')}">${t('Call {phone}', { phone: store.phone })}</a></div></div><div>${scene('dining', t('Round oak dining table with four green chairs'))}</div></section>` });
