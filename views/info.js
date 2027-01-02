@@ -8,7 +8,7 @@ const tel = `tel:${store.phone.replace(/[^+\d]/g, '')}`;
 
 export const sizeGuide = (ctx) => {
   const big = Math.max(...config.sizes.map((s) => s.width));
-  const uses = { 90: t('One person, or a child’s room'), 120: t('One person who likes space'), 140: t('Two people in a small room'), 160: t('Two people, the usual choice'), 180: t('Two people who move around'), 200: t('Two people, with a child or a dog') };
+  const uses = { 90: t('One person, or a child’s room'), 100: t('One person'), 120: t('One person who likes space'), 140: t('Two people in a small room'), 150: t('Two people who like to sleep close'), 160: t('Two people, the usual choice'), 180: t('Two people who move around'), 200: t('Two people, with a child or a dog') };
   return layout(ctx, { title: t('Mattress size guide'), description: t('Mattress and bed sizes in centimetres, drawn to scale.'), main: html`<div class="wrap page"><h1>${t('Mattress size guide')}</h1><p class="lead">${t('Every size drawn to the same scale, next to a person who is 175 cm tall.')}</p>
 <div class="guide"><div class="plan"><svg viewBox="-26 -22 ${big + 95} 236" role="img" aria-label="${t('Mattress sizes drawn to scale')}">
   ${[...config.sizes].reverse().map((s) => html`<rect data-w="${s.width}" x="0" y="0" width="${s.width}" height="${s.length}" rx="5" class="${s.width === 160 ? 'on' : ''}"/>`)}
@@ -17,7 +17,7 @@ export const sizeGuide = (ctx) => {
 <div><div class="opts" id="sizes">${config.sizes.map((s) => html`<label class="opt"><input type="radio" name="w" value="${s.width}" ${s.width === 160 && 'checked'}><span>${s.width} ${U}</span></label>`)}</div>
   <label class="height">${t('Your height in cm')}<input type="number" id="height" min="100" max="220" inputmode="numeric" placeholder="175"></label><p id="fit" class="hint" aria-live="polite" data-ok="${t('200 cm is long enough. You have {n} cm to spare.')}" data-no="${t('200 cm will feel short. Ask us about a longer mattress.')}">${t('Your mattress should be at least 15 cm longer than you are.')}</p></div></div>
 <div class="scroll" tabindex="0"><table class="table"><thead><tr><th>${t('Mattress size')}</th><th>${t('Good for')}</th><th>${t('Width per person')}</th><th>${t('Smallest comfortable room')}</th></tr></thead><tbody>${config.sizes.map((s) => html`<tr><th scope="row">${s.width} × ${s.length} ${U}</th><td>${uses[s.width] || ''}</td><td>${s.width < 140 ? s.width : s.width / 2} ${U}</td><td>${s.width + (s.width < 140 ? 70 : 140)} × ${s.length + 80} ${U}</td></tr>`)}</tbody></table></div>
-<p class="muted">${t('Room sizes leave 60 to 70 cm to walk along the open sides and at the foot. Bed frames add 10 to 20 cm to the mattress size. Each product page shows the exact outer dimensions.')}</p>
+<p class="muted">${t('Room sizes leave 60 to 70 cm to walk along the open sides and at the foot. Bed frames add 10 to 20 cm to the mattress size. Ask us for the exact outer size of a bed before you plan the room.')}</p>
 <div class="row"><a class="btn" href="/shop?category=Mattresses">${t('See mattresses')}</a><a class="btn ghost" href="/finder">${t('Find my mattress')}</a></div></div>` });
 };
 
@@ -26,7 +26,7 @@ export const about = (ctx) => layout(ctx, { title: t('About us'), main: html`<di
 
 export const contact = (ctx, { sent, f = {}, error } = {}) => {
   const m = store.map, d = 0.006;
-  const directions = `https://www.google.com/maps/search/?api=1&query=${m ? `${m.lat},${m.lng}` : encodeURIComponent(`${store.address}, ${store.city}`)}`;
+  const directions = `https://www.google.com/maps/search/?api=1&query=${m ? `${m.lat},${m.lng}` : encodeURIComponent(`${store.address.split(',')[0]}, ${store.city}`)}`;
   return layout(ctx, { title: t('Contact'), description: t('Showroom address, phone number and opening hours.'), main: html`<div class="wrap page"><h1>${t('Contact us')}</h1><div class="split"><div>
 <p class="lead">${store.address}<br>${store.city}</p><p><a href="${tel}">${store.phone}</a>${store.email && html`<br><a href="mailto:${store.email}">${store.email}</a>`}</p>${hours()}<div class="row"><a class="btn" href="${directions}" target="_blank" rel="noopener">${t('Get directions')}</a>${config.chat.id && html`<a class="btn ghost" href="${chatUrl()}" target="_blank" rel="noopener">${t('Chat with us')}</a>`}</div>
 ${m ? html`<iframe class="map" title="${t('Map of the showroom')}" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${m.lng - d},${m.lat - d / 2},${m.lng + d},${m.lat + d / 2}&marker=${m.lat},${m.lng}"></iframe>` : ''}</div>

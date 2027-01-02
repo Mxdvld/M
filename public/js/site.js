@@ -66,18 +66,20 @@ function setupFilters() {
 }
 
 function setupProduct() {
-  const el = $('#product'), form = $('#buy'); if (!el || form.ready) return; form.ready = true;
-  const d = JSON.parse(el.textContent), T = d.text;
-  const money = (n) => d.priceFormat ? d.priceFormat.replace('{n}', n.toLocaleString('en-US')) : new Intl.NumberFormat(d.lang, { style: 'currency', currency: d.currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(n);
-  const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]);
-  const find = (size, color) => d.variants.find((v) => v.size === size && v.color === color);
-  const usable = (v) => v && (v.stock > 0 || d.made);
+  const el = $('#product'), form = $('#buy'); if (!form || form.ready) return; form.ready = true;
   const show = (src) => {
     const btn = $$('.thumbs button').find((b) => b.dataset.src === src); if (!btn) return;
     const img = $('#main-img img'), t = $('img', btn);
     if (!img.src.endsWith(src)) { if (t.srcset) img.srcset = t.srcset; else img.removeAttribute('srcset'); img.src = src; }
     $$('.thumbs button').forEach((b) => b.toggleAttribute('aria-current', b === btn));
   };
+  $('.thumbs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.src); });
+  if (!el) return; // no price yet: nothing to choose, only a question to ask
+  const d = JSON.parse(el.textContent), T = d.text;
+  const money = (n) => d.priceFormat ? d.priceFormat.replace('{n}', n.toLocaleString('en-US')) : new Intl.NumberFormat(d.lang, { style: 'currency', currency: d.currency, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(n);
+  const fill = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k]);
+  const find = (size, color) => d.variants.find((v) => v.size === size && v.color === color);
+  const usable = (v) => v && (v.stock > 0 || d.made);
   let v;
   const partner = () => d.partners.find((p) => p.id === +$('#partner')?.value);
   const bundle = () => {
@@ -97,7 +99,8 @@ function setupProduct() {
     for (const btn of [$('#add'), $('#bar-add')]) { btn.disabled = !ok; btn.textContent = ok ? text.add : text.soldout; }
     if (v) {
       $('#price').textContent = $('#bar-price').textContent = money(v.price); $('#old').textContent = v.old_price > v.price ? money(v.old_price) : ''; $('#bar-size').textContent = v.size;
-      $('#dims').innerHTML = dimsSvg(v.width, v.depth, v.height, fill(v.height ? T.dims : T.dims2, { w: v.width, d: v.depth, h: v.height }), document.documentElement.dataset.unit);
+      $('#dims').parentElement.hidden = !v.width;
+      if (v.width) $('#dims').innerHTML = dimsSvg(v.width, v.depth, v.height, fill(v.height ? T.dims : T.dims2, { w: v.width, d: v.depth, h: v.height }), document.documentElement.dataset.unit);
     }
     const sel = $('#partner');
     if (sel && sel.dataset.size !== size) { sel.dataset.size = size; sel.replaceChildren(...d.partners.filter((p) => p.size === size).map((p) => new Option(`${p.label}, ${money(p.price)}`, p.id))); }
@@ -107,7 +110,6 @@ function setupProduct() {
   form.addEventListener('change', (e) => (e.target.id === 'partner' ? bundle() : update(e.target.name === 'size')));
   form.addEventListener('submit', (e) => { e.preventDefault(); if (usable(v)) addToCart([v.id]); });
   $('#add-bundle')?.addEventListener('click', () => { const p = partner(); if (p && usable(v)) addToCart([v.id, p.id]); });
-  $('.thumbs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.src); });
   update(true);
 }
 

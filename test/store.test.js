@@ -78,7 +78,7 @@ test('checkout rejects bad details and a stale total', async () => {
 });
 
 test('made-to-order items sell without stock and cancelling restores only what was reserved', async () => {
-  const v = find('juno-bed'); setStock(v, 1);
+  const v = find('marlow-wardrobe'); setStock(v, 1);
   const r = await buy(`${v.id}x3`); assert.equal(r.status, 303); assert.equal(stock(v), 0);
   const cookie = await login(), o = db.prepare('SELECT * FROM orders ORDER BY id DESC').get();
   await post(`/admin/orders/${o.id}`, { status: 'cancelled', payment: 'unpaid' }, cookie);
@@ -89,17 +89,20 @@ test('made-to-order items sell without stock and cancelling restores only what w
 });
 
 test('filters hold for one and the same variant', () => {
-  const v = find('cove-mattress', '90×200');
+  const v = find('eco-mattress', '90×200');
   const r = (q) => search(new URLSearchParams(q)).items.map((p) => p.slug);
-  assert.ok(r({ category: 'Mattresses', size: '90×200', max: v.price }).includes('cove-mattress'));
-  assert.ok(!r({ category: 'Mattresses', size: '160×200', max: v.price }).includes('cove-mattress'));
-  assert.deepEqual(r({ q: 'ridge' }), ['ridge-mattress']); assert.deepEqual(r({ firmness: '5' }), ['ridge-mattress']);
+  assert.ok(r({ category: 'Mattresses', size: '90×200', max: v.price }).includes('eco-mattress'));
+  assert.ok(!r({ category: 'Mattresses', size: '150×200', max: v.price }).includes('eco-mattress'));
+  assert.deepEqual(r({ q: 'coolmax' }), ['coolmax-mattress']); assert.deepEqual(r({ firmness: '5' }), ['coolmax-mattress']);
 });
 
 test('finder suits position and budget', () => {
-  assert.equal(recommend({ position: 'stomach', feel: 'firm', size: '160×200', budget: '0' })[0].product.slug, 'ridge-mattress');
-  assert.ok(recommend({ position: 'side', feel: 'soft', size: '160×200', budget: '0' })[0].product.firmness === 2);
-  assert.equal(recommend({ position: 'side', feel: 'soft', size: '160×200', budget: '1500000' })[0].over, 0);
+  const ask = (o) => recommend({ position: 'side', feel: 'soft', size: '150×200', budget: '0', ...o });
+  assert.equal(ask({ position: 'stomach', feel: 'firm' })[0].product.slug, 'coolmax-mattress');
+  assert.equal(ask()[0].product.slug, 'memory-mattress');
+  assert.equal(ask({ budget: '1000000' })[0].over, 0);
+  // Firmness not stated: only after the ones we can match, but still offered when nothing else fits.
+  assert.deepEqual(ask({ size: '90×200' }).map((r) => r.product.slug), ['eco-mattress']);
   assert.equal(recommend({}), null); assert.equal(recommend({ position: 'constructor' }), null);
 });
 
@@ -168,4 +171,35 @@ test('showroom shows only confirmed facts and a real price for the three mattres
     assert.ok(page.includes(`data-id="${p.variants[0].id}"`) && !html.includes(t('Warranty')), slug);
   }
   assert.equal((await go('/js/vendor/three.module.min.js')).status, 200);
+});
+
+test('a product without a price can be seen and asked about, never bought or priced', async () => {
+  const r = (q) => search(new URLSearchParams(q)).items.map((p) => p.slug);
+  const html = await (await go('/product/arch-bed')).text();
+  assert.ok(html.includes(t('Ask for the price')));
+  for (const bad of ['id="add"', 'id="bar-add"', 'application/ld+json', '>0₮']) assert.ok(!html.includes(bad), bad);
+  assert.ok(!(await (await go('/shop?category=Beds')).text()).includes('>0₮'));
+  assert.ok(r({ category: 'Beds' }).includes('arch-bed'));
+  for (const q of [{ max: 9000000 }, { min: 1 }, { size: '180×200' }]) assert.ok(!r({ category: 'Beds', ...q }).includes('arch-bed'));
+  for (const sort of ['low', 'high']) assert.ok(r({ category: 'Beds', sort }).indexOf('arch-bed') > r({ category: 'Beds', sort }).indexOf('navy-bed'));
+  const both = catalog().filter((p) => ['arch-bed', 'navy-bed'].includes(p.slug)).map((p) => p.id);
+  for (const [path, cookie] of [['/compare', `cmp=${both.join('.')}`], ['/wishlist', `wish=${both.join('.')}`], ['/', ''], ['/shop?category=Pillows', '']]) {
+    const page = await go(path, { headers: { cookie } }); assert.equal(page.status, 200, path); assert.ok(!(await page.text()).includes('>0₮'), path);
+  }
+});
+
+test('beds from the store keep their prices and leave unknown facts out', async () => {
+  const prices = (slug) => Object.fromEntries(catalog().find((p) => p.slug === slug).variants.map((v) => [v.size, v.price]));
+  assert.deepEqual(prices('navy-bed'), { '150×200': 2700000, '180×200': 2880000 });
+  assert.deepEqual(prices('hybrid-bed'), { '100×200': 1350000, '120×200': 1450000, '150×200': 1550000, '180×200': 1650000 });
+  assert.deepEqual(prices('latex-mattress'), { '150×200': 729000, '160×200': 779000, '180×200': 789000 });
+  assert.deepEqual(prices('coolgel-mattress'), { '150×200': 1250000, '180×200': 1420000 });
+  for (const p of catalog()) for (const v of p.variants) assert.ok(!v.old_price || v.old_price > v.price, `${p.slug} ${v.size}`);
+  const html = await (await go('/product/navy-bed')).text();
+  assert.ok(!html.includes('class="dims"') && !html.includes(t('No assembly needed')) && !html.includes(t('Warranty')));
+  const mat = find('latex-mattress', '180×200'), withMat = (slug) => quote([find(slug, '180×200'), mat].map((v) => ({ id: v.id, qty: 1 }))).discount;
+  assert.equal(withMat('navy-bed'), 366900);
+  assert.equal(withMat('blue-bed'), 0, 'a bed that comes with a mattress earns no discount for another one');
+  const gift = await (await go('/product/blue-bed')).text();
+  assert.ok(gift.includes(t('The price includes a mattress')) && !gift.includes('id="bundle"') && html.includes(t('The mattress is sold separately')));
 });

@@ -12,5 +12,5 @@ const keys = new Set([...CATEGORIES, ...config.store.hours.map((h) => h[0]), ...
 for (const f of ['server.js', 'lib/shop.js', 'views/layout.js', 'views/shop.js', 'views/showroom.js', 'views/info.js'])
   for (const m of readFileSync(new URL(f, root), 'utf8').matchAll(/\bt\('((?:[^'\\]|\\.)*)'/g)) keys.add(m[1].replace(/\\'/g, "'"));
 const file = new URL(`locales/${lang}.json`, root), old = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
-writeFileSync(file, JSON.stringify(Object.fromEntries([...keys].map((k) => [k, old[k] || ''])), null, 2) + '\n');
+writeFileSync(file, JSON.stringify(Object.fromEntries([...keys].filter(Boolean).map((k) => [k, old[k] || ''])), null, 2) + '\n');
 console.log(`${file.pathname}: ${keys.size} strings, ${[...keys].filter((k) => !old[k]).length} to translate`);

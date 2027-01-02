@@ -6,7 +6,7 @@ export default {
     name: 'SweetDream Furniture Mongolia',
     logo: 'SweetDream', // short name for the header
     city: 'Улаанбаатар',
-    address: 'Мишээл Экспо',
+    address: 'Мишээл Экспо, тавилгын их дэлгүүр, F13',
     phone: '+976 9496 7070',
     email: '', // optional
     hours: [['Every day', '10:30–19:00']],
@@ -58,6 +58,6 @@ export default {
     installments: { enabled: false, label: 'Installments', note: 'We call you to agree the plan before anything is charged.' },
   },
 
-  sizes: [90, 120, 140, 160, 180, 200].map((w) => ({ width: w, length: 200 })),
+  sizes: [90, 100, 120, 140, 150, 160, 180, 200].map((w) => ({ width: w, length: 200 })),
   finderBudgets: [1500000, 2500000, 3500000],
 };

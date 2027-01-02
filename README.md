@@ -14,7 +14,8 @@ Without `ADMIN_PASSWORD`, a random one is printed each time the server starts.
 ## Before you open
 
 1. Check `config.js`: store details, language, currency, accent color, chat link and payment details. The server lists what is missing when it starts.
-2. Replace the sample products, prices and photos in the admin panel. The sample pictures are computer renders, not real products. Products without one show "Photo coming soon".
+2. Check the catalogue in the admin panel. Products made with `real()` in `lib/seed.js` are the store's own (beds, the 25 cm mattress, the pillow); their stock numbers are a placeholder of 5. Dune, Pebble and Meadow have real prices. Everything else is a sample to replace, with computer renders for pictures.
+   A product without sizes shows "Ask for the price" with the chat and phone buttons. A width, warranty or delivery time of 0 means "not known" and is not shown.
    For the home page, replace the files in `public/img/home/` and keep the names. Each has a wide version (2000 × 1200) and a `-tall` one for phones (1080 × 1300).
 3. In Admin > Reviews, press **Delete example reviews**.
 4. Check the promises on the site are true for you: return days, warranty, delivery fees and times, room delivery, damage policy (`config.js`, `views/info.js`).

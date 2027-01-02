@@ -14,9 +14,13 @@ const I = {
 };
 export const icon = (n) => raw(`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`);
 
+/** The price line, or a plain "ask" for goods whose price the store has not given yet. */
+export const priceText = (p) => (p.ask ? t('Ask for the price') : p.varies ? t('from {price}', { price: money(p.price) }) : money(p.price));
+
 export const picture = (src, alt, sizes, cls = '', eager = false) => {
   const gen = /^\/img\/products\/[\w-]+\.webp$/.test(src || '');
-  return src ? html`<img src="${src}" ${gen && html`srcset="${src.replace('.webp', '-sm.webp')} 480w, ${src} 960w" sizes="${sizes}"`} alt="${alt}" width="960" height="960" class="${cls}" ${eager ? 'fetchpriority=high' : 'loading=lazy'} decoding="async">`
+  const [w, h] = /-\d\.webp$/.test(src || '') ? [1200, 675] : [960, 960];
+  return src ? html`<img src="${src}" ${gen && html`srcset="${src.replace('.webp', '-sm.webp')} 480w, ${src} ${w}w" sizes="${sizes}"`} alt="${alt}" width="${w}" height="${h}" class="${cls}" ${eager ? 'fetchpriority=high' : 'loading=lazy'} decoding="async">`
     : html`<div class="noimg ${cls}">${t('Photo coming soon')}</div>`;
 };
 
@@ -29,13 +33,13 @@ export const chatUrl = () => {
 
 export const card = (p, ctx) => {
   const main = p.images.find((i) => p.shown && i.color === p.shown) || p.images[0];
-  const v = p.variants.find((x) => x.old_price > x.price);
+  const v = p.variants.find((x) => x.price === p.price && x.old_price > x.price);
   const wished = ctx.wish.includes(p.id), compared = ctx.cmp.includes(p.id);
   return html`<article class="card">
     <a class="card-link" href="/product/${p.slug}">
       <div class="card-img">${picture(main?.src, p.name, '(min-width:900px) 25vw, 50vw')}</div>
       <h3>${p.name}</h3><p class="muted">${p.tagline}</p>
-      <p class="price">${p.varies ? t('from {price}', { price: money(p.price) }) : money(p.price)}${v && !p.varies && html` <s>${money(v.old_price)}</s>`}</p>
+      <p class="price">${priceText(p)}${v && html` <s>${money(v.old_price)}</s>`}</p>
     </a>
     <div class="swatches" aria-label="${t('Colors')}">${p.colors.length > 1 && p.colors.map((c) => html`<span style="--c:${c.hex}" title="${c.name}"></span>`)}</div>
     <button class="ico on-img" data-toggle="wish" data-id="${p.id}" aria-pressed="${String(wished)}" aria-label="${t('Save {name} to wishlist', { name: p.name })}">${icon('heart')}</button>

@@ -4,8 +4,8 @@ import { products, reviews as seedReviews } from './seed.js';
 let id = 0;
 const items = products.map((p, i) => {
   const prices = p.variants.map((v) => v.price);
-  return { made_to_order: 0, best_seller: 0, assembly_fee: 0, firmness: null, positions: [], lead_min: 2, lead_max: 5, warranty_years: 2, active: 1, ...p, id: i + 1,
-    variants: p.variants.map((v) => ({ ...v, id: ++id, product_id: i + 1 })), price: Math.min(...prices), varies: new Set(prices).size > 1,
+  return { made_to_order: 0, with_mattress: 0, best_seller: 0, assembly_fee: 0, firmness: null, positions: [], lead_min: 2, lead_max: 5, warranty_years: 2, active: 1, ...p, id: i + 1,
+    variants: p.variants.map((v) => ({ ...v, id: ++id, product_id: i + 1 })), ask: !prices.length, price: prices.length ? Math.min(...prices) : 0, varies: new Set(prices).size > 1,
     get stock() { return this.variants.reduce((n, v) => n + v.stock, 0); } };
 });
 export const reviews = seedReviews.map((r, i) => ({ ...r, id: i + 1, sample: 1, product: items.find((p) => p.slug === r.slug).name }));

@@ -49,7 +49,7 @@ export const fetchPage = async (address) => ({ text: async () => local(render(ad
 let site;
 async function show(html, top = true) {
   const doc = new DOMParser().parseFromString(local(html), 'text/html');
-  const note = doc.createElement('p'); note.className = 'demo-note'; note.textContent = 'Демо хувилбар. Захиалга, захиас илгээгдэхгүй, Dune, Pebble, Meadow-оос бусад бараа, үнэ жишээ.';
+  const note = doc.createElement('p'); note.className = 'demo-note'; note.textContent = 'Демо хувилбар. Захиалга, захиас илгээгдэхгүй, матрас, ор, дэрнээс бусад тавилга жишээ.';
   doc.body.prepend(note);
   document.body.className = doc.body.className;
   document.body.replaceChildren(...doc.body.childNodes);
