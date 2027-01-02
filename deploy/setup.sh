@@ -21,7 +21,7 @@ fi
 echo "1/5 Installing programs"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq git curl xz-utils ca-certificates caddy >/dev/null
+apt-get install -y -qq git curl xz-utils ca-certificates iproute2 caddy >/dev/null
 case "$(uname -m)" in x86_64) ARCH=x64 ;; aarch64) ARCH=arm64 ;; *) echo "Unsupported processor"; exit 1 ;; esac
 if [[ "$(/opt/node/bin/node -v 2>/dev/null || true)" != "$NODE" ]]; then
   T=$(mktemp -d); F="node-$NODE-linux-$ARCH.tar.xz"
@@ -112,10 +112,11 @@ for _ in $(seq 20); do curl -fs http://127.0.0.1:3000/healthz >/dev/null && brea
 curl -fs http://127.0.0.1:3000/healthz >/dev/null || { echo "The store did not start. Send this to Claude:"; journalctl -u store -n 30 --no-pager; exit 1; }
 
 echo; echo "Done. The store is running."
-MY_IP=$(curl -4fsS --max-time 8 https://api.ipify.org 2>/dev/null || true)
+MY_IP=$(ip -4 route get 1.1.1.1 2>/dev/null | grep -oP 'src \K\S+' || true)
 DNS_IP=$(getent ahostsv4 "$DOMAIN" | awk 'NR==1{print $1}' || true)
-if [[ -n $MY_IP && $MY_IP != "$DNS_IP" ]]; then
-  echo "Next: in your domain settings, point $DOMAIN and www.$DOMAIN (A records) to $MY_IP"
+if [[ -z $DNS_IP || $MY_IP != "$DNS_IP" ]]; then
+  echo "Next: in your domain settings, point $DOMAIN and www.$DOMAIN (A records) to this server's public IP address."
+  echo "      Your hosting company shows it. This server reports: ${MY_IP:-unknown}"
 fi
 echo "Store: https://$DOMAIN"
 echo "Admin: https://$DOMAIN/admin"
