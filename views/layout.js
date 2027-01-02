@@ -89,7 +89,7 @@ export function layout(ctx, { title, description = '', main, head = '', cls = ''
 <footer><div class="wrap foot">
   <div><p class="logo">${store.name}</p><p>${store.address}<br>${store.city}</p><p><a href="tel:${store.phone.replace(/[^+\d]/g, '')}">${store.phone}</a>${store.email && html`<br><a href="mailto:${store.email}">${store.email}</a>`}</p></div>
   <nav aria-label="${t('Shop')}"><h2>${t('Shop')}</h2>${categories().map((c) => html`<a href="/shop?category=${c}">${t(c)}</a>`)}</nav>
-  <nav aria-label="${t('Help')}"><h2>${t('Help')}</h2><a href="/showroom">${t('3D showroom')}</a><a href="/finder">${t('Mattress finder')}</a><a href="/size-guide">${t('Size guide')}</a><a href="/compare">${t('Compare products')}</a><a href="/delivery">${t('Delivery and returns')}</a><a href="/faq">${t('Questions')}</a></nav>
+  <nav aria-label="${t('Help')}"><h2>${t('Help')}</h2><a href="/showroom">${t('3D showroom')}</a><a href="/finder">${t('Mattress finder')}</a><a href="/size-guide">${t('Size guide')}</a><a href="/compare">${t('Compare products')}</a><a href="/delivery">${t('Delivery and replacement')}</a><a href="/faq">${t('Questions')}</a></nav>
   <nav aria-label="${t('Store')}"><h2>${t('Store')}</h2><a href="/about">${t('About us')}</a><a href="/contact">${t('Contact')}</a>${store.hours.map(([d, h]) => html`<p>${t(d)}<br>${h}</p>`)}</nav>
 </div></footer>
 ${!['/checkout', '/cart'].includes(ctx.path) && html`<a class="chat" href="${chatUrl()}" ${config.chat.id && 'target=_blank rel=noopener'}>${icon('chat')}<span>${t('Chat with us')}</span></a>`}

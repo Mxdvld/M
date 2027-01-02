@@ -42,7 +42,8 @@ export default {
   ],
   // Delivery time for items that are made after you order.
   madeToOrderDays: [21, 35],
-  returnDays: 14,
+  // No returns. Something that arrives damaged is replaced if a photo is sent within this many hours.
+  damageHours: 24,
 
   // Set enabled: false to hide a method. Orders arrive as "unpaid"; you mark them paid in the admin.
   payments: {

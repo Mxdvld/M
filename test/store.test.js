@@ -220,3 +220,12 @@ test('beds from the store keep their prices and leave unknown facts out', async 
   const gift = await (await go('/product/blue-bed')).text();
   assert.ok(gift.includes(t('The price includes a mattress')) && !gift.includes('id="bundle"') && html.includes(t('The mattress is sold separately')));
 });
+
+test('pages state the replacement rule and no longer promise returns', async () => {
+  const v = find('navy-bed');
+  for (const [path, cookie] of [['/', ''], ['/product/navy-bed', ''], ['/delivery', ''], ['/faq', ''], ['/checkout', `cart=${v.id}x1`]]) {
+    const html = await (await go(path, { headers: { cookie } })).text();
+    assert.ok(path.startsWith('/product') ? html.includes(t('Arrives damaged? We replace it')) : html.includes('24 цагийн дотор'), path);
+    assert.doesNotMatch(html, /14 хоног|48 цаг|буцаах боломжтой/, path);
+  }
+});

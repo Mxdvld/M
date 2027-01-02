@@ -33,10 +33,10 @@ ${m ? html`<iframe class="map" title="${t('Map of the showroom')}" loading="lazy
 <div>${sent ? html`<p class="ok" role="status">${t('Thank you. We have your message and will get back to you.')}</p>` : html`<form method="post" action="/contact" class="form panel"><h2>${t('Send a message')}</h2>${error && html`<p class="warn" role="alert">${error}</p>`}<label>${t('Name')}<input name="name" required maxlength="120" autocomplete="name" value="${f.name || ''}"></label><label>${t('Phone or email')}<input name="contact" required maxlength="120" value="${f.contact || ''}"></label><label>${t('Message')}<textarea name="text" required rows="5" maxlength="2000">${f.text || ''}</textarea></label><button class="btn">${t('Send message')}</button></form>`}</div></div></div>` });
 };
 
-const deliveryTable = () => html`<table class="table"><tbody>${config.delivery.map((d) => html`<tr><th scope="row">${t(d.label)}</th><td>${d.fee ? money(d.fee) : t('Free')}${d.freeFrom && html`, ${t('free from {price}', { price: money(d.freeFrom) })}`}</td><td>${t(d.note)}</td></tr>`)}</tbody></table>`;
-export const delivery = (ctx) => layout(ctx, { title: t('Delivery and returns'), main: html`<div class="wrap page narrow"><h1>${t('Delivery and returns')}</h1><h2>${t('Delivery')}</h2><div class="scroll" tabindex="0">${deliveryTable()}</div>
+const deliveryTable = () => html`<table class="table fees"><tbody>${config.delivery.map((d) => html`<tr><th scope="row">${t(d.label)}<small class="muted">${t(d.note)}</small></th><td>${d.fee ? money(d.fee) : t('Free')}${d.freeFrom && html`, ${t('free from {price}', { price: money(d.freeFrom) })}`}</td></tr>`)}</tbody></table>`;
+export const delivery = (ctx) => layout(ctx, { title: t('Delivery and replacement'), main: html`<div class="wrap page narrow"><h1>${t('Delivery and replacement')}</h1><h2>${t('Delivery')}</h2><div class="scroll" tabindex="0">${deliveryTable()}</div>
 <p>${t('We call you after you order to agree the delivery day.')}</p><h2>${t('Assembly')}</h2><p>${t('If you need help with assembly, tell us when we call to confirm your order.')}</p>
-<h2>${t('Returns')}</h2><p>${t('You can return an item within {n} days of delivery if it is unused and in its original packaging. Call us to arrange a pickup.', { n: config.returnDays })}</p><p>${t('If something arrives damaged, send us a photo within 48 hours and we will repair it, replace it or refund you.')}</p><h2>${t('Warranty')}</h2><p>${t('The warranty covers faults in materials and workmanship. Ask us how long your item is covered. Keep your order number as proof of purchase.')}</p><a class="btn" href="/contact">${t('Contact us')}</a></div>` });
+<h2>${t('Damaged items and returns')}</h2><p>${t('If something arrives damaged, send us a photo within {n} hours and we will replace it.', { n: config.damageHours })}</p><p>${t('We do not take returns for other reasons. If you are unsure, try it in the showroom before you order.')}</p><h2>${t('Warranty')}</h2><p>${t('The warranty covers faults in materials and workmanship. Ask us how long your item is covered. Keep your order number as proof of purchase.')}</p><a class="btn" href="/contact">${t('Contact us')}</a></div>` });
 
 export const faq = (ctx) => {
   const pay = Object.values(config.payments).filter((p) => p.enabled).map((p) => t(p.label)).join(', ');
@@ -47,7 +47,7 @@ export const faq = (ctx) => {
     [t('How can I pay?'), t('You can pay by: {list}. We confirm your order by phone before you pay.', { list: pay })],
     [t('When will my order arrive?'), t('We call you after you order to agree the delivery day.')],
     [t('Will you carry it upstairs and build it?'), t('We carry city deliveries to the room you choose. If you need help with assembly, tell us when we call.')],
-    [t('Can I return a mattress?'), t('Yes, within {n} days if it is unused and still in its packaging. If you are unsure, try it in the showroom first.', { n: config.returnDays })],
+    [t('Can I return a mattress?'), t('We only replace items that arrive damaged. Send us a photo within {n} hours. If you are unsure, try it in the showroom first.', { n: config.damageHours })],
   ];
   return layout(ctx, { title: t('Questions and answers'), main: html`<div class="wrap page narrow"><h1>${t('Questions and answers')}</h1><div class="faq">${qa.map(([q, a]) => html`<details><summary>${q}</summary><p>${a}</p></details>`)}</div><p>${t('Something else?')} <a href="/contact">${t('Contact us')}</a></p></div>` });
 };
