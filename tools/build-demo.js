@@ -14,7 +14,7 @@ const edit = (file, pairs) => {
 };
 
 mkdirSync(out, { recursive: true });
-for (const f of ['config.js', 'lib/seed.js', 'lib/shop.js', 'lib/util.js', 'views/layout.js', 'views/shop.js', 'views/info.js', 'locales', 'public/css/site.css', 'public/fonts', 'public/img', 'public/js/site.js', 'public/js/dims.js']) copy(f);
+for (const f of ['config.js', 'lib/seed.js', 'lib/shop.js', 'lib/showroom.js', 'lib/util.js', 'views/layout.js', 'views/shop.js', 'views/showroom.js', 'views/info.js', 'locales', 'public/css/site.css', 'public/fonts', 'public/img', ...['site', 'dims', 'showroom', 'mattress3d', 'firmness', 'feel'].map((f) => `public/js/${f}.js`), 'public/js/vendor']) copy(f);
 rmSync(join(out, 'public/fonts/OFL.txt')); // the licence stays in the repository
 copy('tools/demo', 'demo'); copy('tools/demo/index.html', 'index.html'); copy('tools/demo/db.js', 'lib/db.js');
 for (const f of ['index.html', 'db.js']) rmSync(join(out, 'demo', f));

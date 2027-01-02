@@ -89,10 +89,10 @@ test('made-to-order items sell without stock and cancelling restores only what w
 });
 
 test('filters hold for one and the same variant', () => {
-  const v = find('dune-mattress', '90×200');
+  const v = find('cove-mattress', '90×200');
   const r = (q) => search(new URLSearchParams(q)).items.map((p) => p.slug);
-  assert.ok(r({ category: 'Mattresses', size: '90×200', max: v.price }).includes('dune-mattress'));
-  assert.ok(!r({ category: 'Mattresses', size: '160×200', max: v.price }).includes('dune-mattress'));
+  assert.ok(r({ category: 'Mattresses', size: '90×200', max: v.price }).includes('cove-mattress'));
+  assert.ok(!r({ category: 'Mattresses', size: '160×200', max: v.price }).includes('cove-mattress'));
   assert.deepEqual(r({ q: 'ridge' }), ['ridge-mattress']); assert.deepEqual(r({ firmness: '5' }), ['ridge-mattress']);
 });
 
@@ -131,6 +131,7 @@ test('admin can create a product, change price and stock, add a photo and delete
   setStock(v, 5); // two sold since the form (showing 7) was opened
   await post(`/admin/products/${id}`, { ...f, v_new_size: '', ...row(v.id, { stock: 10, was: 7 }) }, cookie);
   assert.equal(p().stock, 8);
+  assert.equal((await post(`/admin/products/${id}`, { ...f, v_new_size: '', ...row(v.id, { height: 0, stock: 10, was: 10 }) }, cookie)).status, 303, 'height may be left unstated');
   assert.equal((await post(`/admin/products/${id}`, { ...f, colors: 'Oak | red' }, cookie)).status, 422);
   const up = (body) => go(`/admin/products/${id}/upload`, { method: 'POST', body, headers: { cookie } });
   assert.equal((await up('<svg onload=alert(1)>')).status, 415);
@@ -155,4 +156,16 @@ test('files outside public are never served, and bad requests do not crash', asy
   for (const p of ['/img/..%2f..%2fconfig.js', '/uploads/..%2fstore.db', '/css/%2e%2e%2f%2e%2e%2fserver.js', '/img/%']) assert.equal((await go(p)).status, 404, p);
   assert.equal((await go('/product/%E0%A4%A')).status, 404); assert.equal((await go('/order/aaaaaaaaaaaaaaaaaaaaaa')).status, 404); assert.equal((await go('/', { method: 'DELETE' })).status, 405);
   assert.equal((await go('/')).status, 200);
+});
+
+test('showroom shows only confirmed facts and a real price for the three mattresses', async () => {
+  const page = await (await go('/showroom?m=pebble-mattress')).text();
+  for (const price of ['1,710,000₮', '780,000₮', '2,490,000₮']) assert.ok(page.includes(price), price);
+  assert.match(page, /data-model="1" aria-pressed="true"/);
+  for (const slug of ['dune-mattress', 'pebble-mattress', 'meadow-mattress']) {
+    const p = catalog().find((x) => x.slug === slug), html = await (await go(`/product/${slug}`)).text();
+    assert.deepEqual(p.variants.map((v) => v.size), ['140×200']);
+    assert.ok(page.includes(`data-id="${p.variants[0].id}"`) && !html.includes(t('Warranty')), slug);
+  }
+  assert.equal((await go('/js/vendor/three.module.min.js')).status, 200);
 });

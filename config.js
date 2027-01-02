@@ -25,7 +25,7 @@ export default {
   priceFormat: '{n}₮',
 
   // The one accent color. It needs to be dark enough for white text on top.
-  accent: '#57307a',
+  accent: '#5c3d2b',
 
   // id: a full link, a Messenger page name (type 'messenger'), or a WhatsApp number (type 'whatsapp').
   // While id is empty, the button opens the contact page.

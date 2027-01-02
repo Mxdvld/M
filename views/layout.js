@@ -7,6 +7,7 @@ const I = {
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   heart: '<path d="M12 20S4 15.2 4 9.4A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.4C20 15.2 12 20 12 20Z"/>',
   bag: '<path d="M5 8.5h14l-1 11.5H6zM8.5 8.5V7a3.5 3.5 0 0 1 7 0v1.5"/>',
+  left: '<path d="m14.5 5-7 7 7 7"/>', right: '<path d="m9.5 5 7 7-7 7"/>', turnl: '<path d="M4 5v5h5M4.5 10a8 8 0 1 1-.4 4"/>', turnr: '<path d="M20 5v5h-5M19.500 10a8 8 0 1 0 .4 4"/>',
   menu: '<path d="M4 8h16M4 16h16"/>', close: '<path d="m6 6 12 12M18 6 6 18"/>',
   scale: '<rect x="4" y="5" width="6.5" height="14"/><rect x="13.5" y="5" width="6.5" height="14"/>',
   chat: '<path d="M4 5h16v11.5H11L6.5 20v-3.5H4z"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
@@ -66,9 +67,9 @@ export function layout(ctx, { title, description = '', main, head = '', cls = ''
 <header class="top"><div class="wrap bar">
   <details class="menu"><summary aria-label="${t('Menu')}">${icon('menu')}</summary>
     <nav aria-label="${t('Menu')}">${CATEGORIES.map((c) => html`<a href="/shop?category=${c}">${t(c)}</a>`)}
-      <a class="sub" href="/finder">${t('Mattress finder')}</a><a class="sub" href="/size-guide">${t('Size guide')}</a><a class="sub" href="/about">${t('About us')}</a><a class="sub" href="/contact">${t('Contact')}</a><a class="sub" href="/faq">${t('Questions')}</a></nav></details>
+      <a class="sub" href="/showroom">${t('3D showroom')}</a><a class="sub" href="/finder">${t('Mattress finder')}</a><a class="sub" href="/size-guide">${t('Size guide')}</a><a class="sub" href="/about">${t('About us')}</a><a class="sub" href="/contact">${t('Contact')}</a><a class="sub" href="/faq">${t('Questions')}</a></nav></details>
   <a class="logo" href="/">${store.logo || store.name}</a>
-  <nav class="wide" aria-label="${t('Categories')}">${CATEGORIES.map((c) => html`<a href="/shop?category=${c}" ${ctx.category === c && 'aria-current=page'}>${t(c)}</a>`)}<a href="/finder" ${ctx.path === '/finder' && 'aria-current=page'}>${t('Mattress finder')}</a></nav>
+  <nav class="wide" aria-label="${t('Categories')}">${CATEGORIES.map((c) => html`<a href="/shop?category=${c}" ${ctx.category === c && 'aria-current=page'}>${t(c)}</a>`)}<a href="/showroom" ${ctx.path === '/showroom' && 'aria-current=page'}>${t('3D showroom')}</a><a href="/finder" ${ctx.path === '/finder' && 'aria-current=page'}>${t('Mattress finder')}</a></nav>
   <div class="tools" id="tools">
     <details class="find"><summary class="ico" aria-label="${t('Search')}">${icon('search')}</summary>
       <form action="/shop" role="search"><input type="search" name="q" aria-label="${t('Search')}" placeholder="${t('Search beds, sofas, oak…')}" value="${ctx.q || ''}"><button class="btn">${t('Search')}</button></form></details>
@@ -80,7 +81,7 @@ export function layout(ctx, { title, description = '', main, head = '', cls = ''
 <footer><div class="wrap foot">
   <div><p class="logo">${store.name}</p><p>${store.address}<br>${store.city}</p><p><a href="tel:${store.phone.replace(/[^+\d]/g, '')}">${store.phone}</a>${store.email && html`<br><a href="mailto:${store.email}">${store.email}</a>`}</p></div>
   <nav aria-label="${t('Shop')}"><h2>${t('Shop')}</h2>${CATEGORIES.map((c) => html`<a href="/shop?category=${c}">${t(c)}</a>`)}</nav>
-  <nav aria-label="${t('Help')}"><h2>${t('Help')}</h2><a href="/finder">${t('Mattress finder')}</a><a href="/size-guide">${t('Size guide')}</a><a href="/compare">${t('Compare products')}</a><a href="/delivery">${t('Delivery and returns')}</a><a href="/faq">${t('Questions')}</a></nav>
+  <nav aria-label="${t('Help')}"><h2>${t('Help')}</h2><a href="/showroom">${t('3D showroom')}</a><a href="/finder">${t('Mattress finder')}</a><a href="/size-guide">${t('Size guide')}</a><a href="/compare">${t('Compare products')}</a><a href="/delivery">${t('Delivery and returns')}</a><a href="/faq">${t('Questions')}</a></nav>
   <nav aria-label="${t('Store')}"><h2>${t('Store')}</h2><a href="/about">${t('About us')}</a><a href="/contact">${t('Contact')}</a>${store.hours.map(([d, h]) => html`<p>${t(d)}<br>${h}</p>`)}</nav>
 </div></footer>
 ${!['/checkout', '/cart'].includes(ctx.path) && html`<a class="chat" href="${chatUrl()}" ${config.chat.id && 'target=_blank rel=noopener'}>${icon('chat')}<span>${t('Chat with us')}</span></a>`}

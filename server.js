@@ -9,6 +9,7 @@ import { parseCart, quote, placeOrder, OrderError, search, recommend, orderNumbe
 import { admin } from './lib/admin.js';
 import { t } from './lib/util.js';
 import * as S from './views/shop.js';
+import { showroom } from './views/showroom.js';
 import * as P from './views/info.js';
 
 const PUBLIC = fileURLToPath(new URL('./public', import.meta.url));
@@ -142,6 +143,7 @@ async function handle(req, res) {
     case '/': return send(S.home(ctx, all(`${REVIEW} AND (r.sample = 0 OR NOT EXISTS (SELECT 1 FROM reviews WHERE sample = 0 AND approved = 1)) ORDER BY r.rating DESC, r.id DESC LIMIT 3`)));
     case '/shop': return send(S.shop(ctx, search(query)));
     case '/finder': { const a = Object.fromEntries(query); return send(S.finder(ctx, a, recommend(a))); }
+    case '/showroom': return send(showroom(ctx, query.get('m')));
     case '/cart': return send(S.cart(ctx, quote(items)));
     case '/checkout': {
       const q = quote(items, { delivery: query.get('delivery'), assembly: query.get('assembly') === '1' });
@@ -156,7 +158,7 @@ async function handle(req, res) {
     case '/faq': return send(P.faq(ctx));
     case '/healthz': return send('ok', 200, 'text/plain');
     case '/robots.txt': return send(`User-agent: *\nDisallow: /admin\nDisallow: /order/\nDisallow: /checkout\nSitemap: ${origin}/sitemap.xml\n`, 200, 'text/plain');
-    case '/sitemap.xml': return send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/shop', '/finder', '/size-guide', '/about', '/contact', '/delivery', '/faq', ...visible().map((p) => `/product/${encodeURIComponent(p.slug)}`)].map((u) => `<url><loc>${origin}${u}</loc></url>`).join('')}</urlset>`, 200, 'application/xml');
+    case '/sitemap.xml': return send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/shop', '/showroom', '/finder', '/size-guide', '/about', '/contact', '/delivery', '/faq', ...visible().map((p) => `/product/${encodeURIComponent(p.slug)}`)].map((u) => `<url><loc>${origin}${u}</loc></url>`).join('')}</urlset>`, 200, 'application/xml');
   }
   return missing();
 }

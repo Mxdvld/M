@@ -5,6 +5,7 @@ import { layout, picture, grid, icon } from './layout.js';
 import { CATEGORIES } from '../lib/seed.js';
 import { FIRMNESS, ORDER_STATUS, orderNumber, related } from '../lib/shop.js';
 import { visible } from '../lib/db.js';
+import { SHOWROOM } from '../lib/showroom.js';
 import { dimsSvg } from '../public/js/dims.js';
 
 const { store } = config;
@@ -19,6 +20,7 @@ const maxWarranty = (items) => Math.max(0, ...items.map((p) => p.warranty_years)
 export const home = (ctx, reviews) => {
   const items = visible();
   const best = items.filter((p) => p.best_seller).slice(0, 8);
+  const promo = items.filter((p) => SHOWROOM[p.slug]);
   const cats = CATEGORIES.map((c) => ({ c, p: items.find((p) => p.category === c && p.best_seller) || items.find((p) => p.category === c) })).filter((x) => x.p);
   return layout(ctx, {
     description: t('Mattresses, beds and furniture with delivery and assembly. Order online or visit our showroom in {city}.', { city: store.city }),
@@ -29,6 +31,7 @@ export const home = (ctx, reviews) => {
   <div class="row"><a class="btn" href="/shop?category=Beds">${t('Choose a bed')}</a><a class="btn ghost" href="/finder">${t('Find my mattress')}</a></div></div></div></section>
 ${cats.length > 0 && html`<section class="wrap"><h2>${t('Shop by category')}</h2><div class="cats">${cats.map(({ c, p }) => html`<a href="/shop?category=${c}">${picture(p.images[0]?.src, '', '(min-width:900px) 33vw, 50vw')}<span>${t(c)}</span></a>`)}</div></section>`}
 ${best.length > 0 && html`<section class="wrap"><div class="head"><h2>${t('Best sellers')}</h2><a href="/shop">${t('See everything')}</a></div>${grid(best, ctx)}</section>`}
+${promo.length > 0 && html`<section class="wrap split promo3d"><a href="/showroom" tabindex="-1" aria-hidden="true">${picture(promo[0].images.at(-1)?.src, '', '(min-width:900px) 45vw, 100vw')}</a><div><h2>${t('Look inside our mattresses')}</h2><p>${t('Turn them around, open the layers and press the surface. {names} are ready in 3D.', { names: promo.map((p) => p.name.split(' ')[0]).join(', ') })}</p><a class="btn" href="/showroom">${t('Open the 3D showroom')}</a></div></section>`}
 <section class="band"><div class="wrap finder-promo"><div><h2>${t('Not sure which mattress?')}</h2><p>${t('Tell us how you sleep, what feels good and what you want to spend. Four questions, three suggestions.')}</p><a class="btn light" href="/finder">${t('Start the mattress finder')}</a></div>
   <ol class="scale" aria-label="${t('Firmness')}">${Object.entries(FIRMNESS).map(([n, l]) => html`<li style="--n:${n}"><span>${t(l)}</span></li>`)}</ol></div></section>
 <section class="wrap split why"><div>${scene('living', t('Living room with a light sofa, round coffee tables and an armchair'))}</div><div><h2>${t('Why buy from us')}</h2><dl>
@@ -75,7 +78,7 @@ export const product = (ctx, p, reviews, sent) => {
   const partners = sleeping ? visible().filter((x) => x.category === partnerCat).flatMap((x) => x.variants.filter((v) => v.stock > 0 || x.made_to_order).map((v) => ({ id: v.id, size: v.size, price: v.price, label: `${x.name}${x.colors.length > 1 ? `, ${v.color}` : ''}`, best: x.best_seller }))).sort((a, b) => b.best - a.best) : [];
   const gallery = [...p.images].sort((a, b) => (b.color === first.color) - (a.color === first.color));
   const data = { id: p.id, made: p.made_to_order, lead: [p.lead_min, p.lead_max], madeLead: config.madeToOrderDays, currency: config.currency, priceFormat: config.priceFormat, lang: config.language, pct,
-    variants: p.variants, partners, text: { in: t('In stock'), few: t('Only {n} left'), made: t('Made to order'), out: t('Sold out in this size and color'), days: t('Delivered in {a} to {b} days'), dims: t('Width {w} cm, depth {d} cm, height {h} cm') } };
+    variants: p.variants, partners, text: { in: t('In stock'), few: t('Only {n} left'), made: t('Made to order'), out: t('Sold out in this size and color'), days: t('Delivered in {a} to {b} days'), dims: t('Width {w} cm, depth {d} cm, height {h} cm'), dims2: t('Width {w} cm, depth {d} cm') } };
   const ld = { '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: p.description, category: p.category, image: p.images.map((i) => ctx.origin + i.src),
     offers: { '@type': 'AggregateOffer', priceCurrency: config.currency, lowPrice: p.price, highPrice: Math.max(...p.variants.map((v) => v.price)), offerCount: p.variants.length, availability: `https://schema.org/${p.made_to_order || p.stock ? 'InStock' : 'OutOfStock'}` },
     ...(real.length && { aggregateRating: { '@type': 'AggregateRating', ratingValue: avg.toFixed(1), reviewCount: real.length } }) };
@@ -83,7 +86,8 @@ export const product = (ctx, p, reviews, sent) => {
   return layout({ ...ctx, category: p.category, ogImage: p.images[0]?.src }, { title: p.name, description: p.tagline, cls: 'has-buy', head: html`<script type="application/ld+json">${json(ld)}</script>`, main: html`
 <div class="wrap page"><nav class="crumbs" aria-label="${t('Breadcrumb')}"><a href="/shop">${t('Shop')}</a> / <a href="/shop?category=${p.category}">${t(p.category)}</a></nav>
 <div class="pdp"><div class="gallery"><div class="main-img" id="main-img">${picture(gallery[0]?.src, p.name, '(min-width:900px) 55vw, 100vw', '', true)}</div>
-  <div class="thumbs" ${gallery.length < 2 && 'hidden'}>${gallery.map((g, i) => html`<button data-src="${g.src}" data-color="${g.color || ''}" aria-label="${g.color ? t('Photo in {color}', { color: g.color }) : t('Photo {n}', { n: i + 1 })}" ${i === 0 && 'aria-current=true'}>${picture(g.src, '', '90px')}</button>`)}</div></div>
+  <div class="thumbs" ${gallery.length < 2 && 'hidden'}>${gallery.map((g, i) => html`<button data-src="${g.src}" data-color="${g.color || ''}" aria-label="${g.color ? t('Photo in {color}', { color: g.color }) : t('Photo {n}', { n: i + 1 })}" ${i === 0 && 'aria-current=true'}>${picture(g.src, '', '90px')}</button>`)}</div>
+  ${SHOWROOM[p.slug] && html`<a class="btn ghost to-3d" href="/showroom?m=${p.slug}">${t('Explore it in 3D')}</a>`}</div>
 <form class="buy" id="buy" action="/cart"><h1>${p.name}</h1><p class="lead">${p.tagline}</p>
   ${real.length > 0 && html`<p><a href="#reviews">${stars(Math.round(avg))} ${avg.toFixed(1)} (${real.length})</a></p>`}
   <p class="price big" aria-live="polite"><span id="price">${money(first.price)}</span> <s id="old">${first.old_price > first.price && money(first.old_price)}</s></p>
@@ -95,12 +99,12 @@ export const product = (ctx, p, reviews, sent) => {
     <button type="button" class="ico box" data-toggle="cmp" data-id="${p.id}" aria-pressed="${String(ctx.cmp.includes(p.id))}" aria-label="${t('Compare {name}', { name: p.name })}">${icon('scale')}</button></div>
   ${partners.length > 0 && html`<div class="bundle" id="bundle"><h2>${p.category === 'Beds' ? t('Add a mattress, save {n}% on both', { n: pct }) : t('Add a bed, save {n}% on both', { n: pct })}</h2>
     <label>${p.category === 'Beds' ? t('Mattress') : t('Bed')} <select id="partner"></select></label><p class="price"><span id="bundle-price"></span> <s id="bundle-old"></s></p><button type="button" class="btn ghost" id="add-bundle">${t('Add both to cart')}</button></div>`}
-  <ul class="ticks"><li>${icon('check')}${p.warranty_years === 1 ? t('1 year of warranty') : t('{n} years of warranty', { n: p.warranty_years })}</li><li>${icon('check')}${p.assembly_fee ? t('Assembly for {price}, optional', { price: money(p.assembly_fee) }) : t('No assembly needed')}</li><li>${icon('check')}<a href="/delivery">${t('{n} days to return', { n: config.returnDays })}</a></li></ul>
+  <ul class="ticks">${p.warranty_years > 0 && html`<li>${icon('check')}${p.warranty_years === 1 ? t('1 year of warranty') : t('{n} years of warranty', { n: p.warranty_years })}</li>`}<li>${icon('check')}${p.assembly_fee ? t('Assembly for {price}, optional', { price: money(p.assembly_fee) }) : t('No assembly needed')}</li><li>${icon('check')}<a href="/delivery">${t('{n} days to return', { n: config.returnDays })}</a></li></ul>
 </form></div>
 <section class="facts"><div><h2>${t('About this product')}</h2><p>${p.description}</p>
   <dl class="spec"><div><dt>${t('Materials')}</dt><dd>${p.materials}</dd></div>${p.firmness && html`<div><dt>${t('Firmness')}</dt><dd><span class="meter" aria-hidden="true">${[1, 2, 3, 4, 5].map((n) => html`<i class="${n === p.firmness ? 'on' : ''}"></i>`)}</span> ${t(FIRMNESS[p.firmness])}</dd></div>`}
-  <div><dt>${t('Warranty')}</dt><dd>${p.warranty_years === 1 ? t('1 year') : t('{n} years', { n: p.warranty_years })}</dd></div></dl></div>
-  <div><h2>${t('Dimensions')}</h2><div id="dims">${raw(dimsSvg(first.width, first.depth, first.height, t('Width {w} cm, depth {d} cm, height {h} cm', { w: first.width, d: first.depth, h: first.height }), config.unit))}</div></div></section>
+  ${p.warranty_years > 0 && html`<div><dt>${t('Warranty')}</dt><dd>${p.warranty_years === 1 ? t('1 year') : t('{n} years', { n: p.warranty_years })}</dd></div>`}</dl></div>
+  <div><h2>${t('Dimensions')}</h2><div id="dims">${raw(dimsSvg(first.width, first.depth, first.height, t(first.height ? 'Width {w} cm, depth {d} cm, height {h} cm' : 'Width {w} cm, depth {d} cm', { w: first.width, d: first.depth, h: first.height }), config.unit))}</div></div></section>
 <section id="reviews"><h2>${t('Reviews')}</h2>${reviews.length ? html`<div class="reviews">${reviews.map(review)}</div>` : html`<p class="muted">${t('No reviews yet. Be the first to share what you think.')}</p>`}
   ${sent ? html`<p class="ok" role="status">${t('Thank you. Your review will appear once we have read it.')}</p>` : html`<details class="write"><summary class="btn ghost">${t('Write a review')}</summary><form method="post" action="/product/${p.slug}/review" class="form">
     <fieldset class="rate"><legend>${t('Your rating')}</legend>${[1, 2, 3, 4, 5].map((n) => html`<label class="opt"><input type="radio" name="rating" value="${n}" required><span>${n} ★</span></label>`)}</fieldset>
@@ -183,10 +187,10 @@ export const wishlist = (ctx, items) => layout(ctx, { title: t('Wishlist'), main
 
 export const compare = (ctx, items) => {
   const row = (label, f) => html`<tr><th scope="row">${label}</th>${items.map((p) => html`<td>${f(p)}</td>`)}</tr>`;
-  const dims = (p) => { const v = p.variants[0]; return `${v.width} × ${v.depth} × ${v.height} ${config.unit}`; };
+  const dims = (p) => { const v = p.variants[0]; return `${v.width} × ${v.depth}${v.height ? ` × ${v.height}` : ''} ${config.unit}`; };
   return layout(ctx, { title: t('Compare products'), main: html`<div class="wrap page"><h1>${t('Compare products')}</h1>${items.length ? html`<div class="scroll" tabindex="0"><table class="compare"><thead><tr><td></td>${items.map((p) => html`<th scope="col">${picture(p.images[0]?.src, '', '220px')}<a href="/product/${p.slug}">${p.name}</a><button class="link" data-toggle="cmp" data-id="${p.id}" aria-pressed="true" aria-label="${t('Remove {name}', { name: p.name })}">${t('Remove')}</button></th>`)}</tr></thead><tbody>
     ${row(t('Price'), (p) => (p.varies ? t('from {price}', { price: money(p.price) }) : money(p.price)))}${row(t('Sizes'), (p) => [...new Set(p.variants.map((v) => v.size))].join(', '))}${row(t('Smallest size, W × D × H'), dims)}
-    ${items.some((p) => p.firmness) && row(t('Firmness'), (p) => (p.firmness ? t(FIRMNESS[p.firmness]) : '–'))}${row(t('Material'), (p) => t(p.material))}${row(t('Colors'), (p) => p.colors.map((c) => c.name).join(', '))}${row(t('Warranty'), (p) => (p.warranty_years === 1 ? t('1 year') : t('{n} years', { n: p.warranty_years })))}${row(t('Assembly'), (p) => (p.assembly_fee ? money(p.assembly_fee) : t('Not needed')))}${row(t('Availability'), (p) => (p.made_to_order ? t('Made to order') : p.stock ? t('In stock') : t('Sold out')))}</tbody></table></div>`
+    ${items.some((p) => p.firmness) && row(t('Firmness'), (p) => (p.firmness ? t(FIRMNESS[p.firmness]) : '–'))}${row(t('Material'), (p) => t(p.material))}${row(t('Colors'), (p) => p.colors.map((c) => c.name).join(', '))}${row(t('Warranty'), (p) => (!p.warranty_years ? t('Ask us') : p.warranty_years === 1 ? t('1 year') : t('{n} years', { n: p.warranty_years })))}${row(t('Assembly'), (p) => (p.assembly_fee ? money(p.assembly_fee) : t('Not needed')))}${row(t('Availability'), (p) => (p.made_to_order ? t('Made to order') : p.stock ? t('In stock') : t('Sold out')))}</tbody></table></div>`
     : html`<div class="empty"><p>${t('Tap Compare on up to 4 products to see them side by side.')}</p><a class="btn" href="/shop">${t('Browse products')}</a></div>`}</div>` });
 };
 export { hours, summary };

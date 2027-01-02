@@ -93,6 +93,7 @@ UNIT
 cat > /etc/caddy/Caddyfile <<CADDY
 # Written by store setup.sh
 $DOMAIN {
+	encode zstd gzip
 	reverse_proxy 127.0.0.1:3000
 }
 www.$DOMAIN {

@@ -19,5 +19,5 @@ export function dimsSvg(w, d, h, label = '', unit = 'cm') {
   };
   return `<svg class="dims" viewBox="0 0 360 235" role="img" aria-label="${label}">` +
     face('f-top', [0, 0, h], [w, 0, h], [w, d, h], [0, d, h]) + face('f-front', [0, 0, 0], [w, 0, 0], [w, 0, h], [0, 0, h]) + face('f-side', [w, 0, 0], [w, d, 0], [w, d, h], [w, 0, h]) +
-    rule([0, 0, 0], [w, 0, 0], -7, 12, w, 'end') + rule([w, 0, 0], [w, d, 0], 7, 12, d, 'start') + rule([0, 0, 0], [0, 0, h], -13, 0, h, 'end') + '</svg>';
+    rule([0, 0, 0], [w, 0, 0], -7, 12, w, 'end') + rule([w, 0, 0], [w, d, 0], 7, 12, d, 'start') + (h ? rule([0, 0, 0], [0, 0, h], -13, 0, h, 'end') : '') + '</svg>';
 }

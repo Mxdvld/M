@@ -45,6 +45,12 @@ bash setup.sh your-domain.mn
 
 Then point the domain's A records (`@` and `www`) to the server's IP address. HTTPS turns on by itself. Run the same command again to update. Nightly backups are kept in `/var/lib/store/backups`; copy them off the server now and then.
 
+## The 3D showroom
+
+`/showroom` shows Dune, Pebble and Meadow in 3D. Prices, sizes, stock and photos come from the admin panel; layers and texts are in `lib/showroom.js`.
+Only mark a layer `confirmed: true` when the store has confirmed it: everything else is labelled as an illustration. A height or warranty of 0 means "not stated" and is left off the site.
+The models are drawn by `public/js/mattress3d.js` with Three.js (MIT, kept in `public/js/vendor`). Without 3D support a photo is shown instead.
+
 ## Payments
 
 No money is taken on the site. Orders arrive as "Unpaid", you call to confirm, and mark them paid in the admin. Bank details and a QR image can be shown after ordering. Online card charging needs a payment provider to be connected in `placeOrder` (`lib/shop.js`) and a webhook that marks the order paid.

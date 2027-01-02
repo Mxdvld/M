@@ -36,7 +36,8 @@ async function swap(url, parts, push) {
 
 document.addEventListener('click', (e) => {
   const open = $$('.menu[open], .find[open]').find((d) => !d.contains(e.target)); if (open) open.open = false;
-  const tog = e.target.closest('[data-toggle]'), qty = e.target.closest('[data-qty]');
+  const tog = e.target.closest('[data-toggle]'), qty = e.target.closest('[data-qty]'), add = e.target.closest('[data-add]');
+  if (add && !add.disabled) { add.closest('dialog')?.close(); addToCart([+add.dataset.add]); }
   if (tog) {
     const kind = tog.dataset.toggle, id = tog.dataset.id, now = read(kind).split('.').filter(Boolean), on = now.includes(id);
     if (!on && kind === 'cmp' && now.length >= 4) return toast(text.full, '/compare', text.cmpView);
@@ -96,7 +97,7 @@ function setupProduct() {
     for (const btn of [$('#add'), $('#bar-add')]) { btn.disabled = !ok; btn.textContent = ok ? text.add : text.soldout; }
     if (v) {
       $('#price').textContent = $('#bar-price').textContent = money(v.price); $('#old').textContent = v.old_price > v.price ? money(v.old_price) : ''; $('#bar-size').textContent = v.size;
-      $('#dims').innerHTML = dimsSvg(v.width, v.depth, v.height, fill(T.dims, { w: v.width, d: v.depth, h: v.height }), document.documentElement.dataset.unit);
+      $('#dims').innerHTML = dimsSvg(v.width, v.depth, v.height, fill(v.height ? T.dims : T.dims2, { w: v.width, d: v.depth, h: v.height }), document.documentElement.dataset.unit);
     }
     const sel = $('#partner');
     if (sel && sel.dataset.size !== size) { sel.dataset.size = size; sel.replaceChildren(...d.partners.filter((p) => p.size === size).map((p) => new Option(`${p.label}, ${money(p.price)}`, p.id))); }
@@ -149,7 +150,10 @@ function setupGuide() {
   $('#height').addEventListener('input', (e) => { const h = +e.target.value, f = $('#fit'); if (h < 100 || h > 230) return; f.textContent = h + 15 <= 200 ? f.dataset.ok.replace('{n}', 200 - h) : f.dataset.no; });
 }
 
-function setup() { setupFilters(); setupProduct(); setupQuiz(); setupCheckout(); setupGuide(); }
+// The 3D code is large, so only the showroom page loads it.
+function setupShowroom() { const el = $('#showroom'); if (!el || el.ready) return; el.ready = true; import('./showroom.js').then((m) => m.start(el)).catch(() => toast(text.fail)); }
+
+function setup() { setupShowroom(); setupFilters(); setupProduct(); setupQuiz(); setupCheckout(); setupGuide(); }
 setup();
 // A page restored by the Back button may show an old cart.
 addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });

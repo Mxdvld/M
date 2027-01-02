@@ -4,6 +4,7 @@ import { orders, orderItems, reviews, visible } from '../lib/db.js';
 import { OrderError, parseCart, placeOrder, quote, recommend, search } from '../lib/shop.js';
 import { t } from '../lib/util.js';
 import * as S from '../views/shop.js';
+import { showroom } from '../views/showroom.js';
 import * as P from '../views/info.js';
 import { cookies, place } from './state.js';
 
@@ -24,6 +25,7 @@ function render(address) {
   switch (path) {
     case '/': return S.home(ctx, reviews);
     case '/shop': return S.shop(ctx, search(query));
+    case '/showroom': return showroom(ctx, query.get('m'));
     case '/finder': { const a = Object.fromEntries(query); return S.finder(ctx, a, recommend(a)); }
     case '/checkout': { const q = quote(items, { delivery: query.get('delivery'), assembly: query.get('assembly') === '1' }); if (q.lines.length && !q.blocked) return S.checkout(ctx, q, Object.fromEntries(query)); }
     // falls through: nothing to check out yet
@@ -47,7 +49,7 @@ export const fetchPage = async (address) => ({ text: async () => local(render(ad
 let site;
 async function show(html, top = true) {
   const doc = new DOMParser().parseFromString(local(html), 'text/html');
-  const note = doc.createElement('p'); note.className = 'demo-note'; note.textContent = 'Демо хувилбар. Захиалга, захиас илгээгдэхгүй, бараа ба үнэ жишээ.';
+  const note = doc.createElement('p'); note.className = 'demo-note'; note.textContent = 'Демо хувилбар. Захиалга, захиас илгээгдэхгүй, Dune, Pebble, Meadow-оос бусад бараа, үнэ жишээ.';
   doc.body.prepend(note);
   document.body.className = doc.body.className;
   document.body.replaceChildren(...doc.body.childNodes);
@@ -61,7 +63,7 @@ const nameOf = (address) => {
   const name = address === '/' ? 'home' : address.replace(/^\/|category=/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/-$/, '').toLowerCase().slice(0, 80);
   names.set(name, address); return name;
 };
-['/', '/shop', '/finder', '/cart', '/checkout', '/wishlist', '/compare', '/size-guide', '/about', '/contact', '/delivery', '/faq', ...['Mattresses', 'Beds', 'Sofas', 'Wardrobes', 'Tables', 'Chairs'].map((c) => `/shop?category=${c}`), ...visible().map((p) => `/product/${p.slug}`)].forEach(nameOf);
+['/', '/shop', '/showroom', '/finder', '/cart', '/checkout', '/wishlist', '/compare', '/size-guide', '/about', '/contact', '/delivery', '/faq', ...['Mattresses', 'Beds', 'Sofas', 'Wardrobes', 'Tables', 'Chairs'].map((c) => `/shop?category=${c}`), ...visible().flatMap((p) => [`/product/${p.slug}`, `/showroom?m=${p.slug}`])].forEach(nameOf);
 function go(address) {
   const name = nameOf(address);
   if (location.hash.slice(1) === name) open(address); else location.hash = name;
