@@ -1,6 +1,7 @@
 import config from '../config.js';
 import { html, raw, t, money, json } from '../lib/util.js';
 import { CATEGORIES } from '../lib/seed.js';
+import { visible } from '../lib/db.js';
 
 const { store } = config;
 const I = {
@@ -13,6 +14,9 @@ const I = {
   chat: '<path d="M4 5h16v11.5H11L6.5 20v-3.5H4z"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
 };
 export const icon = (n) => raw(`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`);
+
+/** Categories with something in them. */
+export const categories = () => CATEGORIES.filter((c) => visible().some((p) => p.category === c));
 
 /** The price line, or a plain "ask" for goods whose price the store has not given yet. */
 export const priceText = (p) => (p.ask ? t('Ask for the price') : p.varies ? t('from {price}', { price: money(p.price) }) : money(p.price));
@@ -54,7 +58,7 @@ export const clientStrings = () => ({
 });
 
 export function layout(ctx, { title, description = '', main, head = '', cls = '' }) {
-  const full = title ? `${title} | ${store.name}` : `${store.name}: ${t('mattresses, beds and furniture in {city}', { city: store.city })}`;
+  const full = title ? `${title} | ${store.name}` : `${store.name}: ${t('beds and mattresses in {city}', { city: store.city })}`;
   const url = ctx.origin + ctx.path;
   return html`<!doctype html>
 <html lang="${config.language}" data-unit="${config.unit}" style="--accent:${config.accent}">
@@ -62,7 +66,7 @@ export function layout(ctx, { title, description = '', main, head = '', cls = ''
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${full}</title><meta name="description" content="${description}"><meta name="theme-color" content="#f5f2ed">
 <link rel="canonical" href="${url}"><meta property="og:title" content="${full}"><meta property="og:description" content="${description}">
-<meta property="og:image" content="${ctx.origin}${ctx.ogImage || '/img/home/bedroom.webp'}">
+<meta property="og:image" content="${ctx.origin}${ctx.ogImage || '/img/products/leather-bed-1.webp'}">
 <link rel="icon" href="/img/icon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/geologica-${['mn', 'ru', 'kk', 'uk', 'bg'].includes(config.language) ? 'cyrillic' : 'latin'}-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css"><script type="module" src="/js/site.js"></script>${head}
 </head>
@@ -70,13 +74,13 @@ export function layout(ctx, { title, description = '', main, head = '', cls = ''
 <a class="skip" href="#main">${t('Skip to content')}</a>
 <header class="top"><div class="wrap bar">
   <details class="menu"><summary aria-label="${t('Menu')}">${icon('menu')}</summary>
-    <nav aria-label="${t('Menu')}">${CATEGORIES.map((c) => html`<a href="/shop?category=${c}">${t(c)}</a>`)}
+    <nav aria-label="${t('Menu')}">${categories().map((c) => html`<a href="/shop?category=${c}">${t(c)}</a>`)}
       <a class="sub" href="/showroom">${t('3D showroom')}</a><a class="sub" href="/finder">${t('Mattress finder')}</a><a class="sub" href="/size-guide">${t('Size guide')}</a><a class="sub" href="/about">${t('About us')}</a><a class="sub" href="/contact">${t('Contact')}</a><a class="sub" href="/faq">${t('Questions')}</a></nav></details>
   <a class="logo" href="/">${store.logo || store.name}</a>
-  <nav class="wide" aria-label="${t('Categories')}">${CATEGORIES.map((c) => html`<a href="/shop?category=${c}" ${ctx.category === c && 'aria-current=page'}>${t(c)}</a>`)}<a href="/showroom" ${ctx.path === '/showroom' && 'aria-current=page'}>${t('3D showroom')}</a><a href="/finder" ${ctx.path === '/finder' && 'aria-current=page'}>${t('Mattress finder')}</a></nav>
+  <nav class="wide" aria-label="${t('Categories')}">${categories().map((c) => html`<a href="/shop?category=${c}" ${ctx.category === c && 'aria-current=page'}>${t(c)}</a>`)}<a href="/showroom" ${ctx.path === '/showroom' && 'aria-current=page'}>${t('3D showroom')}</a><a href="/finder" ${ctx.path === '/finder' && 'aria-current=page'}>${t('Mattress finder')}</a></nav>
   <div class="tools" id="tools">
     <details class="find"><summary class="ico" aria-label="${t('Search')}">${icon('search')}</summary>
-      <form action="/shop" role="search"><input type="search" name="q" aria-label="${t('Search')}" placeholder="${t('Search beds, sofas, oak…')}" value="${ctx.q || ''}"><button class="btn">${t('Search')}</button></form></details>
+      <form action="/shop" role="search"><input type="search" name="q" aria-label="${t('Search')}" placeholder="${t('Search beds and mattresses…')}" value="${ctx.q || ''}"><button class="btn">${t('Search')}</button></form></details>
     <a class="ico" href="/wishlist" aria-label="${t('Wishlist, {n} items', { n: ctx.wish.length })}">${icon('heart')}${ctx.wish.length > 0 && html`<b>${ctx.wish.length}</b>`}</a>
     <a class="ico" href="/cart" aria-label="${t('Cart, {n} items', { n: ctx.cartCount })}">${icon('bag')}${ctx.cartCount > 0 && html`<b>${ctx.cartCount}</b>`}</a>
   </div>
@@ -84,7 +88,7 @@ export function layout(ctx, { title, description = '', main, head = '', cls = ''
 <main id="main">${main}</main>
 <footer><div class="wrap foot">
   <div><p class="logo">${store.name}</p><p>${store.address}<br>${store.city}</p><p><a href="tel:${store.phone.replace(/[^+\d]/g, '')}">${store.phone}</a>${store.email && html`<br><a href="mailto:${store.email}">${store.email}</a>`}</p></div>
-  <nav aria-label="${t('Shop')}"><h2>${t('Shop')}</h2>${CATEGORIES.map((c) => html`<a href="/shop?category=${c}">${t(c)}</a>`)}</nav>
+  <nav aria-label="${t('Shop')}"><h2>${t('Shop')}</h2>${categories().map((c) => html`<a href="/shop?category=${c}">${t(c)}</a>`)}</nav>
   <nav aria-label="${t('Help')}"><h2>${t('Help')}</h2><a href="/showroom">${t('3D showroom')}</a><a href="/finder">${t('Mattress finder')}</a><a href="/size-guide">${t('Size guide')}</a><a href="/compare">${t('Compare products')}</a><a href="/delivery">${t('Delivery and returns')}</a><a href="/faq">${t('Questions')}</a></nav>
   <nav aria-label="${t('Store')}"><h2>${t('Store')}</h2><a href="/about">${t('About us')}</a><a href="/contact">${t('Contact')}</a>${store.hours.map(([d, h]) => html`<p>${t(d)}<br>${h}</p>`)}</nav>
 </div></footer>

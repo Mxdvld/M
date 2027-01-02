@@ -12,7 +12,6 @@ const { db, catalog, invalidate } = await import('../lib/db.js');
 const { bundleDiscount, parseCart, quote, recommend, search } = await import('../lib/shop.js');
 const { default: config } = await import('../config.js');
 const { t } = await import('../lib/util.js');
-const OAK = 'Царс';
 
 let base, admin;
 before(async () => { if (!server.listening) await new Promise((r) => server.once('listening', r)); base = `http://localhost:${server.address().port}`; });
@@ -39,7 +38,7 @@ test('bundle discount needs a bed and mattress of the same size', () => {
 });
 
 test('delivery is free only from a threshold, when one is set', () => {
-  const city = config.delivery.find((d) => d.id === 'city'), chair = find('finch-chair');
+  const city = config.delivery.find((d) => d.id === 'city'), chair = find('eco-mattress');
   assert.equal(quote([{ id: chair.id, qty: 1 }], { delivery: 'city' }).deliveryFee, city.fee);
   const before = city.freeFrom, fee = (qty) => quote([{ id: chair.id, qty }], { delivery: 'city' }).deliveryFee;
   try {
@@ -49,27 +48,27 @@ test('delivery is free only from a threshold, when one is set', () => {
 });
 
 test('an order takes stock, and the customer page shows it', async () => {
-  const v = find('perch-bedside-table', null, OAK); setStock(v, 5);
+  const v = find('s139-bed'); setStock(v, 5);
   const r = await buy(`${v.id}x2`);
   assert.equal(r.status, 303); assert.equal(stock(v), 3);
   const page = await (await go(r.headers.get('location'))).text();
-  assert.ok(page.includes(t('Thank you, {name}', { name: 'Test Person' }))); assert.match(page, /Perch/);
+  assert.ok(page.includes(t('Thank you, {name}', { name: 'Test Person' }))); assert.match(page, /S139/);
 });
 
 test('the last item can only be sold once', async () => {
-  const v = find('lull-armchair'); setStock(v, 1);
+  const v = find('woven-bed'); setStock(v, 1);
   const rs = await Promise.all([1, 2, 3, 4, 5].map(() => buy(`${v.id}x1`)));
   assert.equal(rs.filter((r) => r.status === 303).length, 1); assert.equal(stock(v), 0);
 });
 
 test('sending the same checkout twice makes one order', async () => {
-  const v = find('finch-chair', null, OAK); setStock(v, 9);
+  const v = find('eco-mattress'); setStock(v, 9);
   const nonce = randomUUID(), [a, b] = [await buy(`${v.id}x1`, { nonce }), await buy(`${v.id}x1`, { nonce })];
   assert.equal(a.headers.get('location'), b.headers.get('location')); assert.equal(stock(v), 8);
 });
 
 test('checkout rejects bad details and a stale total', async () => {
-  const v = find('finch-chair', null, OAK), c = `${v.id}x1`;
+  const v = find('eco-mattress'), c = `${v.id}x1`;
   assert.equal((await buy(c, { phone: 'x' })).status, 422);
   assert.equal((await buy(c, { delivery: 'city', address: '' })).status, 422);
   assert.equal((await buy(c, { payment: 'free' })).status, 422);
@@ -78,7 +77,7 @@ test('checkout rejects bad details and a stale total', async () => {
 });
 
 test('made-to-order items sell without stock and cancelling restores only what was reserved', async () => {
-  const v = find('marlow-wardrobe'); setStock(v, 1);
+  const v = find('s262-bed'); db.prepare('UPDATE products SET made_to_order = 1 WHERE id = ?').run(v.product_id); setStock(v, 1);
   const r = await buy(`${v.id}x3`); assert.equal(r.status, 303); assert.equal(stock(v), 0);
   const cookie = await login(), o = db.prepare('SELECT * FROM orders ORDER BY id DESC').get();
   await post(`/admin/orders/${o.id}`, { status: 'cancelled', payment: 'unpaid' }, cookie);
@@ -124,7 +123,7 @@ test('forms from other sites are refused', async () => {
 test('admin can create a product, change price and stock, add a photo and delete it', async () => {
   const cookie = await login();
   const row = (k, o) => Object.fromEntries(Object.entries({ size: 'One', color: 'Oak', width: 50, depth: 50, height: 50, price: 100, stock: 4, ...o }).map(([n, v]) => [`v_${k}_${n}`, v]));
-  const f = { name: 'Test <b>Stool</b>', category: 'Chairs', colors: 'Oak | #c69f6c | Light wood', active: '1', ...row('new') };
+  const f = { name: 'Test <b>Stool</b>', category: 'Tables', colors: 'Oak | #c69f6c | Light wood', active: '1', ...row('new') };
   let r = await post('/admin/products/new', f, cookie); assert.equal(r.status, 303);
   const id = +/\d+/.exec(r.headers.get('location'))[0], p = () => catalog().find((x) => x.id === id);
   assert.match(await (await go(`/product/${p().slug}`)).text(), /Test &#60;b&#62;Stool/);
@@ -144,14 +143,14 @@ test('admin can create a product, change price and stock, add a photo and delete
 });
 
 test('reviews wait for approval and are verified by order number and phone', async () => {
-  const v = find('finch-chair', null, OAK); setStock(v, 5); await buy(`${v.id}x1`);
+  const v = find('eco-mattress'); setStock(v, 5); await buy(`${v.id}x1`);
   const id = db.prepare('SELECT max(id) n FROM orders').get().n;
-  const send = (phone) => post('/product/finch-chair/review', { rating: 5, author: 'Ann', text: '<script>x</script> lovely', order: `#${1000 + id}`, phone });
+  const send = (phone) => post('/product/eco-mattress/review', { rating: 5, author: 'Ann', text: '<script>x</script> lovely', order: `#${1000 + id}`, phone });
   await send('12345678'); await send('000000');
-  assert.deepEqual(db.prepare('SELECT verified FROM reviews WHERE sample = 0 ORDER BY id').all().map((r) => r.verified), [1, 0]);
-  assert.doesNotMatch(await (await go('/product/finch-chair')).text(), /lovely/);
+  assert.deepEqual(db.prepare('SELECT verified FROM reviews ORDER BY id').all().map((r) => r.verified), [1, 0]);
+  assert.doesNotMatch(await (await go('/product/eco-mattress')).text(), /lovely/);
   db.exec('UPDATE reviews SET approved = 1');
-  const html = await (await go('/product/finch-chair')).text();
+  const html = await (await go('/product/eco-mattress')).text();
   assert.ok(html.includes(t('Verified purchase'))); assert.doesNotMatch(html, /<script>x/);
 });
 
@@ -161,16 +160,29 @@ test('files outside public are never served, and bad requests do not crash', asy
   assert.equal((await go('/')).status, 200);
 });
 
-test('showroom shows only confirmed facts and a real price for the three mattresses', async () => {
-  const page = await (await go('/showroom?m=pebble-mattress')).text();
-  for (const price of ['1,710,000₮', '780,000₮', '2,490,000₮']) assert.ok(page.includes(price), price);
+test('showroom shows the real price, sizes and thickness of its mattresses', async () => {
+  const page = await (await go('/showroom?m=coolmax-mattress')).text();
+  for (const text of ['729,000₮', '929,000₮', '1,290,000₮', '1,800,000₮', '25 см', '30 см']) assert.ok(page.includes(text), text);
   assert.match(page, /data-model="1" aria-pressed="true"/);
-  for (const slug of ['dune-mattress', 'pebble-mattress', 'meadow-mattress']) {
-    const p = catalog().find((x) => x.slug === slug), html = await (await go(`/product/${slug}`)).text();
-    assert.deepEqual(p.variants.map((v) => v.size), ['140×200']);
-    assert.ok(page.includes(`data-id="${p.variants[0].id}"`) && !html.includes(t('Warranty')), slug);
-  }
+  for (const slug of ['latex-mattress', 'coolmax-mattress', 'memory-mattress']) for (const v of catalog().find((p) => p.slug === slug).variants) assert.ok(page.includes(`data-id="${v.id}"`), `${slug} ${v.size}`);
   assert.equal((await go('/js/vendor/three.module.min.js')).status, 200);
+});
+
+test('shoppers never learn how many are left', async () => {
+  const v = find('navy-bed', '180×200'); setStock(v, 2);
+  const html = await (await go('/product/navy-bed')).text();
+  assert.doesNotMatch(html, /"stock":(?![01]\b)/); assert.doesNotMatch(html, /data-stock/);
+  const cart = await (await go('/cart', { headers: { cookie: `cart=${v.id}x3` } })).text();
+  assert.ok(cart.includes(t('We do not have that many of {name}. Lower the quantity to continue.', { name: 'S318 ор' }).split('S318')[0]));
+  setStock(v, 5);
+});
+
+test('a category shows in the menus once it has a product', async () => {
+  const has = async () => (await (await go('/')).text()).includes('category=Tables');
+  assert.equal(await has(), false);
+  const id = db.prepare("INSERT INTO products (slug,name,category) VALUES ('t','T','Tables')").run().lastInsertRowid; invalidate();
+  assert.equal(await has(), true);
+  db.prepare('DELETE FROM products WHERE id = ?').run(id); invalidate();
 });
 
 test('a product without a price can be seen and asked about, never bought or priced', async () => {
@@ -198,8 +210,8 @@ test('beds from the store keep their prices and leave unknown facts out', async 
   const html = await (await go('/product/navy-bed')).text();
   assert.ok(!html.includes('class="dims"') && !html.includes(t('No assembly needed')) && !html.includes(t('Warranty')));
   const mat = find('latex-mattress', '180×200'), withMat = (slug) => quote([find(slug, '180×200'), mat].map((v) => ({ id: v.id, qty: 1 }))).discount;
-  assert.equal(withMat('navy-bed'), 366900);
-  assert.equal(withMat('blue-bed'), 0, 'a bed that comes with a mattress earns no discount for another one');
+  assert.equal(withMat('navy-bed'), 0, 'sale prices are final: no extra discount');
+  assert.equal(bundleDiscount([{ category: 'Beds', size: 'a', price: 500, qty: 1, with_mattress: 1 }, { category: 'Mattresses', size: 'a', price: 300, qty: 1 }], 10).discount, 0);
   const gift = await (await go('/product/blue-bed')).text();
   assert.ok(gift.includes(t('The price includes a mattress')) && !gift.includes('id="bundle"') && html.includes(t('The mattress is sold separately')));
 });

@@ -108,7 +108,7 @@ async function handle(req, res) {
       run('INSERT INTO reviews (product_id,author,rating,text,verified,created) VALUES (?,?,?,?,?,?)', p.id, author, rating, text, verified, new Date().toISOString());
       return redirect(`/product/${m[1]}?sent#reviews`);
     }
-    return send(S.product({ ...ctx, size: query.get('size') }, p, all(`${REVIEW} AND r.product_id = ? ORDER BY r.sample, r.id DESC LIMIT 50`, p.id), query.has('sent')));
+    return send(S.product({ ...ctx, size: query.get('size') }, p, all(`${REVIEW} AND r.product_id = ? ORDER BY r.id DESC LIMIT 50`, p.id), query.has('sent')));
   }
 
   const o = /^\/order\/([\w-]{20,30})$/.exec(path) && get('SELECT * FROM orders WHERE token = ?', path.slice(7));
@@ -140,7 +140,7 @@ async function handle(req, res) {
 
   const pick = (list) => list.map((id) => visible().find((p) => p.id === id)).filter(Boolean);
   switch (path) {
-    case '/': return send(S.home(ctx, all(`${REVIEW} AND (r.sample = 0 OR NOT EXISTS (SELECT 1 FROM reviews WHERE sample = 0 AND approved = 1)) ORDER BY r.rating DESC, r.id DESC LIMIT 3`)));
+    case '/': return send(S.home(ctx, all(`${REVIEW} ORDER BY r.rating DESC, r.id DESC LIMIT 3`)));
     case '/shop': return send(S.shop(ctx, search(query)));
     case '/finder': { const a = Object.fromEntries(query); return send(S.finder(ctx, a, recommend(a))); }
     case '/showroom': return send(showroom(ctx, query.get('m')));

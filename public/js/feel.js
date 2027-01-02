@@ -1,10 +1,9 @@
-// How each mattress answers a press. Depth depends only on the stated firmness (3 medium, 4 medium firm),
+// How each mattress answers a press. Depth depends only on the stated firmness (1 very soft to 5 firm),
 // so mattresses with the same firmness sink the same amount. Width and bounce illustrate the material.
 export const depthOf = (firmness) => ({ 1: 0.13, 2: 0.115, 3: 0.1, 4: 0.062, 5: 0.04 }[firmness] || 0.07);
 export const FEEL = {
   springs: { spread: 0.17, pull: 150, drag: 11 },
   foam: { spread: 0.19, pull: 42, drag: 13 },
-  latex: { spread: 0.24, pull: 210, drag: 13 },
 };
 export const calm = matchMedia('(prefers-reduced-motion:reduce)');
 /** One step of a damped spring. s = { x, v }; returns true while it is still moving. */

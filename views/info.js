@@ -1,6 +1,6 @@
 import config from '../config.js';
 import { html, t, money } from '../lib/util.js';
-import { layout, chatUrl } from './layout.js';
+import { layout, picture, chatUrl } from './layout.js';
 import { hours } from './shop.js';
 
 const { store, unit: U = 'cm' } = config;
@@ -21,8 +21,8 @@ export const sizeGuide = (ctx) => {
 <div class="row"><a class="btn" href="/shop?category=Mattresses">${t('See mattresses')}</a><a class="btn ghost" href="/finder">${t('Find my mattress')}</a></div></div>` });
 };
 
-export const about = (ctx) => layout(ctx, { title: t('About us'), main: html`<div class="wrap page narrow"><h1>${t('Furniture you can try first')}</h1><p class="lead">${t('{name} sells mattresses, beds and furniture in {city}, online and in our showroom.', { name: store.name, city: store.city })}</p><img src="/img/home/living.webp" alt="" width="2000" height="1200" class="wide-img">
-<p>${t('A mattress is hard to choose from a screen. That is why everything is measured in centimetres, every price includes the details, and the showroom is open for a long lie-down.')}</p><p>${t('When you order, we call to confirm. We can carry your furniture to the right room, build it and take the packaging away.')}</p><div class="row"><a class="btn" href="/contact">${t('Visit the showroom')}</a><a class="btn ghost" href="/shop">${t('Browse products')}</a></div></div>` });
+export const about = (ctx) => layout(ctx, { title: t('About us'), main: html`<div class="wrap page narrow"><h1>${t('Beds you can try first')}</h1><p class="lead">${t('{name} sells beds and mattresses in {city}, online and in our showroom.', { name: store.name, city: store.city })}</p>${picture('/img/products/split-headboard-bed-3.webp', '', '(min-width:900px) 44rem, 100vw', 'wide-img')}
+<p>${t('A mattress is hard to choose from a screen. That is why every size is in centimetres and the showroom is open for a long lie-down.')}</p><p>${t('When you order, we call to confirm. We can carry your bed or mattress to the room you choose.')}</p><div class="row"><a class="btn" href="/contact">${t('Visit the showroom')}</a><a class="btn ghost" href="/shop">${t('Browse products')}</a></div></div>` });
 
 export const contact = (ctx, { sent, f = {}, error } = {}) => {
   const m = store.map, d = 0.006;
@@ -35,18 +35,18 @@ ${m ? html`<iframe class="map" title="${t('Map of the showroom')}" loading="lazy
 
 const deliveryTable = () => html`<table class="table"><tbody>${config.delivery.map((d) => html`<tr><th scope="row">${t(d.label)}</th><td>${d.fee ? money(d.fee) : t('Free')}${d.freeFrom && html`, ${t('free from {price}', { price: money(d.freeFrom) })}`}</td><td>${t(d.note)}</td></tr>`)}</tbody></table>`;
 export const delivery = (ctx) => layout(ctx, { title: t('Delivery and returns'), main: html`<div class="wrap page narrow"><h1>${t('Delivery and returns')}</h1><h2>${t('Delivery')}</h2><div class="scroll" tabindex="0">${deliveryTable()}</div>
-<p>${t('Each product page shows its delivery time. Items made to order take {a} to {b} days.', { a: config.madeToOrderDays[0], b: config.madeToOrderDays[1] })}</p><h2>${t('Assembly')}</h2><p>${t('Assembly is optional. Each product page shows the fee, and you can add it at checkout. We build the furniture where you want it and take the packaging away.')}</p>
-<h2>${t('Returns')}</h2><p>${t('You can return an item within {n} days of delivery if it is unused and in its original packaging. Call us to arrange a pickup.', { n: config.returnDays })}</p><p>${t('If something arrives damaged, send us a photo within 48 hours and we will repair it, replace it or refund you.')}</p><h2>${t('Warranty')}</h2><p>${t('The warranty covers faults in materials and workmanship. The length is on each product page. Keep your order number as proof of purchase.')}</p><a class="btn" href="/contact">${t('Contact us')}</a></div>` });
+<p>${t('We call you after you order to agree the delivery day.')}</p><h2>${t('Assembly')}</h2><p>${t('If you need help with assembly, tell us when we call to confirm your order.')}</p>
+<h2>${t('Returns')}</h2><p>${t('You can return an item within {n} days of delivery if it is unused and in its original packaging. Call us to arrange a pickup.', { n: config.returnDays })}</p><p>${t('If something arrives damaged, send us a photo within 48 hours and we will repair it, replace it or refund you.')}</p><h2>${t('Warranty')}</h2><p>${t('The warranty covers faults in materials and workmanship. Ask us how long your item is covered. Keep your order number as proof of purchase.')}</p><a class="btn" href="/contact">${t('Contact us')}</a></div>` });
 
 export const faq = (ctx) => {
   const pay = Object.values(config.payments).filter((p) => p.enabled).map((p) => t(p.label)).join(', ');
   const qa = [
     [t('How firm should my mattress be?'), t('Side sleepers usually like softer mattresses, back sleepers medium to firm, and front sleepers firm. The mattress finder takes this into account.')],
     [t('Which size do I need?'), t('Choose a mattress at least 15 cm longer than you. For two people, 160 cm is the usual width and 180 cm gives more room. The size guide shows them all to scale.')],
-    [t('How does the bed and mattress offer work?'), t('Put a bed and a mattress of the same size in your cart. We take {n}% off both, with no code needed.', { n: config.bundlePercent })],
+    ...(config.bundlePercent ? [[t('How does the bed and mattress offer work?'), t('Put a bed and a mattress of the same size in your cart. We take {n}% off both, with no code needed.', { n: config.bundlePercent })]] : []),
     [t('How can I pay?'), t('You can pay by: {list}. We confirm your order by phone before you pay.', { list: pay })],
-    [t('When will my order arrive?'), t('The product page shows the delivery time for each item. We call you to agree the day.')],
-    [t('Will you carry it upstairs and build it?'), t('We carry city deliveries to the room you choose. You can add assembly at checkout.')],
+    [t('When will my order arrive?'), t('We call you after you order to agree the delivery day.')],
+    [t('Will you carry it upstairs and build it?'), t('We carry city deliveries to the room you choose. If you need help with assembly, tell us when we call.')],
     [t('Can I return a mattress?'), t('Yes, within {n} days if it is unused and still in its packaging. If you are unsure, try it in the showroom first.', { n: config.returnDays })],
   ];
   return layout(ctx, { title: t('Questions and answers'), main: html`<div class="wrap page narrow"><h1>${t('Questions and answers')}</h1><div class="faq">${qa.map(([q, a]) => html`<details><summary>${q}</summary><p>${a}</p></details>`)}</div><p>${t('Something else?')} <a href="/contact">${t('Contact us')}</a></p></div>` });

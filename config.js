@@ -31,8 +31,8 @@ export default {
   // While id is empty, the button opens the contact page.
   chat: { type: 'messenger', id: 'https://www.facebook.com/share/1KB31ephx2/' },
 
-  // % off when a bed and a mattress of the same size are bought together.
-  bundlePercent: 10,
+  // % off when a bed and a mattress of the same size are bought together, on top of sale prices. 0 = no discount.
+  bundlePercent: 0,
 
   // Add freeFrom: 2000000 to an option to make it free from that order amount.
   delivery: [

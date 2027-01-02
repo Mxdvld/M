@@ -1,5 +1,5 @@
-// Replaces lib/db.js in the demo: the sample catalogue in memory, forgotten on reload.
-import { products, reviews as seedReviews } from './seed.js';
+// Replaces lib/db.js in the demo: the catalogue in memory, forgotten on reload.
+import { products } from './seed.js';
 
 let id = 0;
 const items = products.map((p, i) => {
@@ -8,7 +8,7 @@ const items = products.map((p, i) => {
     variants: p.variants.map((v) => ({ ...v, id: ++id, product_id: i + 1 })), ask: !prices.length, price: prices.length ? Math.min(...prices) : 0, varies: new Set(prices).size > 1,
     get stock() { return this.variants.reduce((n, v) => n + v.stock, 0); } };
 });
-export const reviews = seedReviews.map((r, i) => ({ ...r, id: i + 1, sample: 1, product: items.find((p) => p.slug === r.slug).name }));
+export const reviews = [];
 export const orders = [], orderItems = [];
 
 export const catalog = () => items;

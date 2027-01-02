@@ -4,9 +4,8 @@ import * as T from './vendor/three.module.min.js';
 import { FEEL, calm, depthOf, spring } from './feel.js';
 
 const LENGTH = 2, BALL = 0.15, START = -0.62;
-// Example thicknesses, top to bottom, as shares of the height. The real ones are not stated.
-const HEIGHT = { springs: 0.25, foam: 0.18, latex: 0.22 };
-const SHARE = { springs: [[0.8, 1], [0.66, 0.79], [0.09, 0.65], [0, 0.08]], foam: [[0.76, 1], [0.1, 0.75], [0, 0.09]], latex: [[0.78, 1], [0.1, 0.77], [0, 0.09]] };
+// Example layers, top to bottom, as shares of the height. Only the height of the whole mattress is known.
+const SHARE = { springs: [[0.8, 1], [0.66, 0.79], [0.09, 0.65], [0, 0.08]], foam: [[0.84, 1], [0.49, 0.83], [0.09, 0.48], [0, 0.08]] };
 
 // ---- surfaces ----
 function texture(size, metres, paint) {
@@ -49,7 +48,6 @@ function bend(material, u) {
 // ---- shapes ----
 const QUILT = {
   diamond: (x, z) => Math.abs(Math.sin(((x + z * 0.8) * Math.PI) / 0.26) * Math.sin(((x - z * 0.8) * Math.PI) / 0.26)),
-  stripe: (x, z) => Math.abs(Math.sin((z * Math.PI) / 0.14)),
   square: (x, z) => Math.abs(Math.sin((x * Math.PI) / 0.2) * Math.sin((z * Math.PI) / 0.2)),
 };
 /** A slab from y0 to y1 with rounded corners (R seen from above, r along the edges). */
@@ -87,7 +85,7 @@ class Helix extends T.Curve {
 }
 
 function build(model, cm, shared) {
-  const w = cm / 100, H = HEIGHT[model.core], feel = FEEL[model.core];
+  const w = cm / 100, H = (model.height || 25) / 100, feel = FEEL[model.core];
   const u = { uPress: { value: new T.Vector3() }, uSpread: { value: feel.spread }, uTall: { value: H } };
   const group = new T.Group(), layers = [], trash = [];
   const mat = (o, Kind = T.MeshStandardMaterial) => { const m = bend(new Kind({ roughness: 0.92, ...o }), u); trash.push(m); return m; };
@@ -99,7 +97,7 @@ function build(model, cm, shared) {
     const part = new T.Group(), [y0, y1] = band(i); part.userData = { i, y: (y0 + y1) / 2 };
     const W = w - 0.03, L = LENGTH - 0.03;
     if (info.key === 'cover') { mesh(slab(w, LENGTH, y0, y1, 0.075, 0.03, model.quilt), mat({ color: model.look.cover, map: shared.knit }), part); mesh(piping(w + 0.004, LENGTH + 0.004, y0 + 0.008, 0.077), mat({ color: model.look.piping }), part); }
-    else if (info.key === 'comfort') mesh(slab(W, L, y0, y1, 0.06, 0.012), mat({ color: '#f6eee0', map: shared.foam }), part);
+    else if (info.key === 'comfort') mesh(slab(W, L, y0, y1, 0.06, 0.012), mat(model.core === 'springs' ? { color: '#f7edd2', map: shared.holes } : { color: '#f6eee0', map: shared.foam }), part);
     else if (info.key === 'base') { mesh(slab(w, LENGTH, y0, y1, 0.075, 0.008), mat({ color: model.look.border, map: shared.weave }), part); mesh(piping(w + 0.004, LENGTH + 0.004, y1 - 0.004, 0.077), mat({ color: model.look.piping }), part); }
     else if (model.core === 'springs') {
       const nx = Math.round(W / 0.112), nz = Math.round(L / 0.112), gx = W / nx, gz = L / nz, r = Math.min(gx, gz) / 2;
@@ -108,7 +106,7 @@ function build(model, cm, shared) {
       const many = (geo, m, cast) => { const q = new T.InstancedMesh(geo, m, nx * nz); let k = 0; for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) q.setMatrixAt(k++, at.makeTranslation((a + 0.5) * gx - W / 2, 0, (b + 0.5) * gz - L / 2)); q.castShadow = cast; q.receiveShadow = true; q.customDepthMaterial = shadow; part.add(q); trash.push(q); };
       many(coil, mat({ color: '#8c8379', metalness: 0.75, roughness: 0.35 }), true);
       const cloth = mat({ color: '#fffaf0', transparent: true, opacity: 0.34, depthWrite: false }); cloth.userData.base = 0.34; many(pocket, cloth, false);
-    } else mesh(slab(W, L, y0, y1, 0.06, 0.014), mat(model.core === 'latex' ? { color: '#f7edd2', map: shared.holes } : { color: '#f3eadb', map: shared.foam }), part);
+    } else mesh(slab(W, L, y0, y1, 0.06, 0.014), mat({ color: '#dccbb0', map: shared.foam }), part);
     // An invisible box is quicker and easier to tap than the real shapes.
     const hit = new T.Mesh(new T.BoxGeometry(w, Math.max(y1 - y0, 0.05), LENGTH), shared.none); hit.position.y = (y0 + y1) / 2; hit.userData.i = i; part.add(hit); trash.push(hit.geometry);
     part.userData.hit = hit; layers.push(part); group.add(part);
@@ -156,7 +154,7 @@ export function createView(canvas, models, { tabs, onPick }) {
     m.layers.forEach((part, i) => {
       part.position.y = (n - 1 - i) * gap; part.position.z = m.slide[i] * 0.3;
       // While pressing an open mattress the top layers turn glassy, so the core can be seen giving way.
-      const glass = part.userData.i < m.model.layers.findIndex((l) => l.confirmed) ? (1 - s.lift) * s.open : 0, o = m.fades[i] * (1 - 0.72 * glass);
+      const glass = part.userData.i < m.model.layers.findIndex((l) => l.key === 'core') ? (1 - s.lift) * s.open : 0, o = m.fades[i] * (1 - 0.72 * glass);
       part.traverse((c) => { if (!c.isMesh || c === part.userData.hit) return; const b = c.material.userData.base || 1, a = b * o; const clear = a < 0.995; if (c.material.transparent !== clear) { c.material.transparent = clear; c.material.needsUpdate = true; } c.material.opacity = a; c.castShadow = o > 0.6 && b === 1; });
     });
   }
@@ -178,7 +176,7 @@ export function createView(canvas, models, { tabs, onPick }) {
 
     // Keep the whole mattress in the picture, whatever the shape of the screen.
     const tall = (now.layers.length - 1) * 0.17 * s.back, half = Math.tan((camera.fov * Math.PI) / 360);
-    const far = Math.max((1.3 + 0.3 * s.back) / (half * camera.aspect), (0.82 + tall * 0.75) / half), y = now.H / 2 + tall / 2;
+    const far = Math.max((1.3 + 0.3 * s.back) / (half * camera.aspect), (0.8 + now.H * 0.7 + tall * 0.75) / half), y = now.H / 2 + tall / 2;
     camera.position.set(0, y + far * (0.5 - 0.2 * s.back), far * (0.9 + 0.04 * s.back)); camera.lookAt(0, y, 0);
     gl.render(scene, camera); if (to.open) labels();
 

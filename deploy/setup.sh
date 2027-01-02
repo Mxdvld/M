@@ -55,7 +55,7 @@ Wants=network-online.target
 User=store
 WorkingDirectory=$APP
 # Listens on this server only; Caddy handles visitors and https
-Environment=NODE_ENV=production HOST=127.0.0.1 PORT=3000 TRUST_PROXY=1 DATA_DIR=$DATA SITE_URL=https://$DOMAIN SAMPLE_DATA=hidden
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=3000 TRUST_PROXY=1 DATA_DIR=$DATA SITE_URL=https://$DOMAIN
 EnvironmentFile=$ENV_FILE
 ExecStart=/opt/node/bin/node --disable-warning=ExperimentalWarning server.js
 Restart=always

@@ -1,6 +1,7 @@
 // Does in the browser what server.js does for the real store: turns an address into a page.
 import config from '../config.js';
 import { orders, orderItems, reviews, visible } from '../lib/db.js';
+import { CATEGORIES } from '../lib/seed.js';
 import { OrderError, parseCart, placeOrder, quote, recommend, search } from '../lib/shop.js';
 import { t } from '../lib/util.js';
 import * as S from '../views/shop.js';
@@ -49,7 +50,7 @@ export const fetchPage = async (address) => ({ text: async () => local(render(ad
 let site;
 async function show(html, top = true) {
   const doc = new DOMParser().parseFromString(local(html), 'text/html');
-  const note = doc.createElement('p'); note.className = 'demo-note'; note.textContent = 'Демо хувилбар. Захиалга, захиас илгээгдэхгүй, матрас, ор, дэрнээс бусад тавилга жишээ.';
+  const note = doc.createElement('p'); note.className = 'demo-note'; note.textContent = 'Демо хувилбар. Захиалга, захиас илгээгдэхгүй.';
   doc.body.prepend(note);
   document.body.className = doc.body.className;
   document.body.replaceChildren(...doc.body.childNodes);
@@ -63,7 +64,7 @@ const nameOf = (address) => {
   const name = address === '/' ? 'home' : address.replace(/^\/|category=/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/-$/, '').toLowerCase().slice(0, 80);
   names.set(name, address); return name;
 };
-['/', '/shop', '/showroom', '/finder', '/cart', '/checkout', '/wishlist', '/compare', '/size-guide', '/about', '/contact', '/delivery', '/faq', ...['Mattresses', 'Beds', 'Sofas', 'Wardrobes', 'Tables', 'Chairs'].map((c) => `/shop?category=${c}`), ...visible().flatMap((p) => [`/product/${p.slug}`, `/showroom?m=${p.slug}`])].forEach(nameOf);
+['/', '/shop', '/showroom', '/finder', '/cart', '/checkout', '/wishlist', '/compare', '/size-guide', '/about', '/contact', '/delivery', '/faq', ...CATEGORIES.map((c) => `/shop?category=${c}`), ...visible().flatMap((p) => [`/product/${p.slug}`, `/showroom?m=${p.slug}`])].forEach(nameOf);
 function go(address) {
   const name = nameOf(address);
   if (location.hash.slice(1) === name) open(address); else location.hash = name;

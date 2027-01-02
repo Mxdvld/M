@@ -85,7 +85,7 @@ function setupProduct() {
   const bundle = () => {
     const p = partner(), box = $('#bundle'); if (!box) return;
     box.hidden = !p || !usable(v); if (!p) return;
-    const sum = v.price + p.price; $('#bundle-price').textContent = money(sum - Math.round(sum * d.pct / 100)); $('#bundle-old').textContent = money(sum);
+    const sum = v.price + p.price; $('#bundle-price').textContent = money(sum - Math.round(sum * d.pct / 100)); $('#bundle-old').textContent = d.pct ? money(sum) : '';
   };
   const update = (first) => {
     const { size, color } = Object.fromEntries(new FormData(form));
@@ -95,7 +95,7 @@ function setupProduct() {
     $('#color-name').textContent = color;
     const ok = usable(v), lead = v?.stock > 0 ? d.lead : d.madeLead;
     $('#stock').innerHTML = ''; const b = document.createElement('b'); b.className = ok ? 'yes' : 'no';
-    b.textContent = !ok ? T.out : v.stock > 3 ? T.in : v.stock > 0 ? fill(T.few, { n: v.stock }) : T.made; $('#stock').append(b, ok ? ' ' + fill(T.days, { a: lead[0], b: lead[1] }) : '');
+    b.textContent = !ok ? T.out : v.stock > 0 ? T.in : T.made; $('#stock').append(b, ok ? ' ' + fill(T.days, { a: lead[0], b: lead[1] }) : '');
     for (const btn of [$('#add'), $('#bar-add')]) { btn.disabled = !ok; btn.textContent = ok ? text.add : text.soldout; }
     if (v) {
       $('#price').textContent = $('#bar-price').textContent = money(v.price); $('#old').textContent = v.old_price > v.price ? money(v.old_price) : ''; $('#bar-size').textContent = v.size;

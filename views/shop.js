@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import config from '../config.js';
 import { html, raw, t, money, date, json } from '../lib/util.js';
-import { layout, picture, grid, icon, priceText, chatUrl } from './layout.js';
-import { CATEGORIES } from '../lib/seed.js';
+import { categories, layout, picture, grid, icon, priceText, chatUrl } from './layout.js';
 import { FIRMNESS, ORDER_STATUS, orderNumber, related } from '../lib/shop.js';
 import { visible } from '../lib/db.js';
 import { SHOWROOM } from '../lib/showroom.js';
@@ -10,10 +9,9 @@ import { dimsSvg } from '../public/js/dims.js';
 
 const { store } = config;
 const pct = config.bundlePercent;
-const scene = (name, alt, eager) => html`<picture><source media="(max-width:699px)" srcset="/img/home/${name}-tall.webp"><img src="/img/home/${name}.webp" width="2000" height="1200" alt="${alt}" ${eager ? 'fetchpriority=high' : 'loading=lazy'}></picture>`;
 const stars = (n) => html`<span class="stars" role="img" aria-label="${t('{n} out of 5', { n })}">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
 const review = (r) => html`<figure class="review">${stars(r.rating)}<blockquote>${r.text}</blockquote><figcaption>${r.author}${r.product && html`, <a href="/product/${r.slug}">${r.product}</a>`}
-  ${r.sample ? html`<span class="tag">${t('Example review')}</span>` : r.verified ? html`<span class="tag">${t('Verified purchase')}</span>` : ''}</figcaption></figure>`;
+  ${r.verified ? html`<span class="tag">${t('Verified purchase')}</span>` : ''}</figcaption></figure>`;
 const hours = () => html`<dl class="hours">${store.hours.map(([d, h]) => html`<div><dt>${t(d)}</dt><dd>${h}</dd></div>`)}</dl>`;
 const maxWarranty = (items) => Math.max(0, ...items.map((p) => p.warranty_years));
 
@@ -21,26 +19,26 @@ export const home = (ctx, reviews) => {
   const items = visible();
   const best = items.filter((p) => p.best_seller).slice(0, 8);
   const promo = items.filter((p) => SHOWROOM[p.slug]);
-  const cats = CATEGORIES.map((c) => ({ c, p: items.find((p) => p.category === c && p.best_seller) || items.find((p) => p.category === c) })).filter((x) => x.p?.images.length);
+  const cats = categories().map((c) => ({ c, p: items.find((p) => p.category === c && p.best_seller) || items.find((p) => p.category === c) })).filter((x) => x.p?.images.length);
   return layout(ctx, {
-    description: t('Mattresses, beds and furniture with delivery and assembly. Order online or visit our showroom in {city}.', { city: store.city }),
+    description: t('Beds and mattresses with delivery. Order online or visit our showroom in {city}.', { city: store.city }),
     main: html`
-<section class="hero">${scene('bedroom', t('Upholstered bed with white bedding in a sunlit bedroom'), true)}
-  <div class="wrap"><div class="hero-text"><h1>${t('Bed and mattress together, {n}% off', { n: pct })}</h1>
-  <p>${t('Pick a bed and a mattress in the same size. The discount comes off in your cart. Beds sold with a mattress are not included.')}</p>
-  <div class="row"><a class="btn" href="/shop?category=Beds">${t('Choose a bed')}</a><a class="btn ghost" href="/finder">${t('Find my mattress')}</a></div></div></div></section>
+<section class="wrap hero"><div class="hero-text"><h1>${t('Your bed and mattress from one place')}</h1>
+  <p>${t('Pick a bed, add a mattress in the same size, and try both in our showroom in {city}.', { city: store.city })}</p>
+  <div class="row"><a class="btn" href="/shop?category=Beds">${t('Choose a bed')}</a><a class="btn ghost" href="/finder">${t('Find my mattress')}</a></div></div>
+  ${picture('/img/products/leather-bed-1.webp', t('Beige leather bed with a tall rounded headboard'), '(min-width:900px) 60vw, 100vw', '', true)}</section>
 ${cats.length > 0 && html`<section class="wrap"><h2>${t('Shop by category')}</h2><div class="cats">${cats.map(({ c, p }) => html`<a href="/shop?category=${c}">${picture(p.images[0]?.src, '', '(min-width:900px) 33vw, 50vw')}<span>${t(c)}</span></a>`)}</div></section>`}
 ${best.length > 0 && html`<section class="wrap"><div class="head"><h2>${t('Our picks')}</h2><a href="/shop">${t('See everything')}</a></div>${grid(best, ctx)}</section>`}
-${promo.length > 0 && html`<section class="wrap split promo3d"><a href="/showroom" tabindex="-1" aria-hidden="true">${picture(promo[0].images.at(-1)?.src, '', '(min-width:900px) 45vw, 100vw')}</a><div><h2>${t('Look inside our mattresses')}</h2><p>${t('Turn them around, open the layers and press the surface. {names} are ready in 3D.', { names: promo.map((p) => p.name.split(' ')[0]).join(', ') })}</p><a class="btn" href="/showroom">${t('Open the 3D showroom')}</a></div></section>`}
+${promo.length > 0 && html`<section class="wrap split promo3d"><a href="/showroom" tabindex="-1" aria-hidden="true">${picture(promo[0].images[0]?.src, '', '(min-width:900px) 45vw, 100vw')}</a><div><h2>${t('Look inside our mattresses')}</h2><p>${t('Turn them around, open the layers and press the surface. {names} are ready in 3D.', { names: promo.map((p) => p.name.replace(/ матрас$/, '')).join(', ') })}</p><a class="btn" href="/showroom">${t('Open the 3D showroom')}</a></div></section>`}
 <section class="band"><div class="wrap finder-promo"><div><h2>${t('Not sure which mattress?')}</h2><p>${t('Tell us how you sleep, what feels good and what you want to spend. Four questions, three suggestions.')}</p><a class="btn light" href="/finder">${t('Start the mattress finder')}</a></div>
   <ol class="scale" aria-label="${t('Firmness')}">${Object.entries(FIRMNESS).map(([n, l]) => html`<li style="--n:${n}"><span>${t(l)}</span></li>`)}</ol></div></section>
-<section class="wrap split why"><div>${scene('living', t('Living room with a light sofa, round coffee tables and an armchair'))}</div><div><h2>${t('Why buy from us')}</h2><dl>
-  <dt>${t('Try before you buy')}</dt><dd>${t('Lie down, sit down and open the drawers in our showroom in {city}.', { city: store.city })}</dd>
-  <dt>${t('We carry it in and build it')}</dt><dd>${t('Choose delivery to your room and add assembly at checkout. You see both fees before you order.')}</dd>
+<section class="wrap split why"><div>${picture('/img/products/navy-bed-1.webp', t('Dark blue bed with a curved headboard'), '(min-width:900px) 45vw, 100vw')}</div><div><h2>${t('Why buy from us')}</h2><dl>
+  <dt>${t('Try before you buy')}</dt><dd>${t('Lie down on the beds and mattresses in our showroom in {city}.', { city: store.city })}</dd>
+  <dt>${t('We carry it in')}</dt><dd>${t('Choose delivery to your room at checkout. You see the fee before you order.')}</dd>
   ${maxWarranty(items) > 0 && html`<dt>${t('Up to {n} years of warranty', { n: maxWarranty(items) })}</dt><dd>${t('Every product page shows how long that item is covered.')}</dd>`}
   <dt>${t('{n} days to return', { n: config.returnDays })}</dt><dd><a href="/delivery">${t('Read how returns work')}</a></dd></dl></div></section>
 ${reviews.length > 0 && html`<section class="wrap"><h2>${t('What customers say')}</h2><div class="reviews">${reviews.map(review)}</div></section>`}
-<section class="wrap split showroom"><div><h2>${t('Visit the showroom')}</h2><p>${store.address}<br>${store.city}</p>${hours()}<div class="row"><a class="btn" href="/contact">${t('Get directions')}</a><a class="btn ghost" href="tel:${store.phone.replace(/[^+\d]/g, '')}">${t('Call {phone}', { phone: store.phone })}</a></div></div><div>${scene('dining', t('Round oak dining table with four green chairs'))}</div></section>` });
+<section class="wrap split showroom"><div><h2>${t('Visit the showroom')}</h2><p>${store.address}<br>${store.city}</p>${hours()}<div class="row"><a class="btn" href="/contact">${t('Get directions')}</a><a class="btn ghost" href="tel:${store.phone.replace(/[^+\d]/g, '')}">${t('Call {phone}', { phone: store.phone })}</a></div></div><div>${picture('/img/products/cube-bed-1.webp', t('Upholstered bed with large square cushions'), '(min-width:900px) 45vw, 100vw')}</div></section>` });
 };
 
 export const shop = (ctx, { f, facets, items }) => {
@@ -52,7 +50,7 @@ export const shop = (ctx, { f, facets, items }) => {
   const clear = '/shop?' + new URLSearchParams(Object.entries({ q: f.q, category: f.category }).filter(([, v]) => v));
   return layout({ ...ctx, category: f.category, q: f.q }, { title, description: t('Shop {what}. Filter by size, price, material and color.', { what: title }), main: html`
 <div class="wrap page"><h1>${title}</h1>
-<nav class="chips" aria-label="${t('Categories')}"><a href="/shop" ${!f.category && 'aria-current=page'}>${t('All')}</a>${CATEGORIES.map((c) => html`<a href="/shop?category=${c}" ${f.category === c && 'aria-current=page'}>${t(c)}</a>`)}</nav>
+<nav class="chips" aria-label="${t('Categories')}"><a href="/shop" ${!f.category && 'aria-current=page'}>${t('All')}</a>${categories().map((c) => html`<a href="/shop?category=${c}" ${f.category === c && 'aria-current=page'}>${t(c)}</a>`)}</nav>
 <form class="shop" action="/shop" id="filters" data-auto>
   ${f.category && html`<input type="hidden" name="category" value="${f.category}">`}${f.q && html`<input type="hidden" name="q" value="${f.q}">`}
   <details class="filters" ${ctx.filtersOpen && 'open'}><summary class="btn ghost">${t('Filter')}${active > 0 && ` (${active})`}</summary><div>
@@ -71,22 +69,22 @@ export const shop = (ctx, { f, facets, items }) => {
 export const product = (ctx, p, reviews, sent) => {
   const first = p.variants.find((v) => v.size === ctx.size && (v.stock > 0 || p.made_to_order)) || p.variants.find((v) => v.stock > 0 && v.size === '160×200') || p.variants.find((v) => v.stock > 0) || p.variants[0] || { price: 0, size: '' };
   const sizes = [...new Set(p.variants.map((v) => v.size))];
-  const real = reviews.filter((r) => !r.sample);
-  const avg = real.length ? real.reduce((s, r) => s + r.rating, 0) / real.length : 0;
+  const avg = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
   const sleeping = p.category === 'Mattresses' || p.category === 'Beds';
   const partnerCat = p.category === 'Beds' ? 'Mattresses' : 'Beds';
   const partners = sleeping && !p.ask && !p.with_mattress ? visible().filter((x) => x.category === partnerCat && !x.with_mattress).flatMap((x) => x.variants.filter((v) => v.stock > 0 || x.made_to_order).map((v) => ({ id: v.id, size: v.size, price: v.price, label: `${x.name}${x.colors.length > 1 ? `, ${v.color}` : ''}`, best: x.best_seller }))).sort((a, b) => b.best - a.best) : [];
   const gallery = [...p.images].sort((a, b) => (b.color === first.color) - (a.color === first.color));
   const data = { id: p.id, made: p.made_to_order, lead: [p.lead_min, p.lead_max], madeLead: config.madeToOrderDays, currency: config.currency, priceFormat: config.priceFormat, lang: config.language, pct,
-    variants: p.variants, partners, text: { in: t('In stock'), few: t('Only {n} left'), made: t('Made to order'), out: t('Sold out in this size and color'), days: p.lead_max || p.made_to_order ? t('Delivered in {a} to {b} days') : '', dims: t('Width {w} cm, depth {d} cm, height {h} cm'), dims2: t('Width {w} cm, depth {d} cm') } };
+    // How many are left stays private: the page only learns whether there are any.
+    variants: p.variants.map((v) => ({ ...v, stock: v.stock > 0 ? 1 : 0 })), partners, text: { in: t('In stock'), made: t('Made to order'), out: t('Sold out in this size and color'), days: p.lead_max || p.made_to_order ? t('Delivered in {a} to {b} days') : '', dims: t('Width {w} cm, depth {d} cm, height {h} cm'), dims2: t('Width {w} cm, depth {d} cm') } };
   const ld = { '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: p.description, category: p.category, image: p.images.map((i) => ctx.origin + i.src),
     offers: { '@type': 'AggregateOffer', priceCurrency: config.currency, lowPrice: p.price, highPrice: Math.max(...p.variants.map((v) => v.price)), offerCount: p.variants.length, availability: `https://schema.org/${p.made_to_order || p.stock ? 'InStock' : 'OutOfStock'}` },
-    ...(real.length && { aggregateRating: { '@type': 'AggregateRating', ratingValue: avg.toFixed(1), reviewCount: real.length } }) };
+    ...(reviews.length && { aggregateRating: { '@type': 'AggregateRating', ratingValue: avg.toFixed(1), reviewCount: reviews.length } }) };
   const call = html`<a class="btn ghost" href="tel:${store.phone.replace(/[^+\d]/g, '')}">${t('Call {phone}', { phone: store.phone })}</a>`;
   const ask = html`<a class="btn grow" href="${chatUrl()}" ${config.chat.id && 'target=_blank rel=noopener'}>${t('Ask for the price')}</a>`;
   const keep = html`<button type="button" class="ico box" data-toggle="wish" data-id="${p.id}" aria-pressed="${String(ctx.wish.includes(p.id))}" aria-label="${t('Save {name} to wishlist', { name: p.name })}">${icon('heart')}</button>
     <button type="button" class="ico box" data-toggle="cmp" data-id="${p.id}" aria-pressed="${String(ctx.cmp.includes(p.id))}" aria-label="${t('Compare {name}', { name: p.name })}">${icon('scale')}</button>`;
-  const assembly = p.assembly_fee ? t('Assembly for {price}, optional', { price: money(p.assembly_fee) }) : ['Beds', 'Wardrobes'].includes(p.category) ? '' : t('No assembly needed');
+  const assembly = p.assembly_fee ? t('Assembly for {price}, optional', { price: money(p.assembly_fee) }) : ['Mattresses', 'Pillows'].includes(p.category) ? t('No assembly needed') : '';
   const radios = (name, values, current, labelOf) => values.map((v) => html`<label class="opt"><input type="radio" name="${name}" value="${v}" ${v === current && 'checked'}>${labelOf(v)}</label>`);
   return layout({ ...ctx, category: p.category, ogImage: p.images[0]?.src }, { title: p.name, description: p.tagline, cls: 'has-buy', head: !p.ask && html`<script type="application/ld+json">${json(ld)}</script>`, main: html`
 <div class="wrap page"><nav class="crumbs" aria-label="${t('Breadcrumb')}"><a href="/shop">${t('Shop')}</a> / <a href="/shop?category=${p.category}">${t(p.category)}</a></nav>
@@ -94,14 +92,14 @@ export const product = (ctx, p, reviews, sent) => {
   <div class="thumbs" ${gallery.length < 2 && 'hidden'}>${gallery.map((g, i) => html`<button data-src="${g.src}" data-color="${g.color || ''}" aria-label="${g.color ? t('Photo in {color}', { color: g.color }) : t('Photo {n}', { n: i + 1 })}" ${i === 0 && 'aria-current=true'}>${picture(g.src, '', '90px')}</button>`)}</div>
   ${SHOWROOM[p.slug] && html`<a class="btn ghost to-3d" href="/showroom?m=${p.slug}">${t('Explore it in 3D')}</a>`}</div>
 <form class="buy" id="buy" action="/cart"><h1>${p.name}</h1><p class="lead">${p.tagline}</p>
-  ${real.length > 0 && html`<p><a href="#reviews">${stars(Math.round(avg))} ${avg.toFixed(1)} (${real.length})</a></p>`}
+  ${reviews.length > 0 && html`<p><a href="#reviews">${stars(Math.round(avg))} ${avg.toFixed(1)} (${reviews.length})</a></p>`}
   ${p.ask ? html`<p class="price big">${t('Ask for the price')}</p><p>${t('The price and sizes are not on the site yet. Write or call and we will tell you.')}</p><div class="row">${ask}${keep}</div><div class="row">${call}</div>` : html`<p class="price big" aria-live="polite"><span id="price">${money(first.price)}</span> <s id="old">${first.old_price > first.price && money(first.old_price)}</s></p>
   <fieldset><legend>${t('Size')}${sleeping && html` <a href="/size-guide">${t('Size guide')}</a>`}</legend><div class="opts">${radios('size', sizes, first.size, (s) => html`<span>${s}</span>`)}</div></fieldset>
   <fieldset ${p.colors.length < 2 && 'hidden'}><legend>${t('Color')}: <b id="color-name">${first.color}</b></legend><div class="opts colors">${radios('color', p.colors.map((c) => c.name), first.color, (c) => html`<span style="--c:${p.colors.find((x) => x.name === c).hex}"><em>${c}</em></span>`)}</div></fieldset>
   <p class="stock" id="stock" aria-live="polite"></p>
   <div class="row"><button class="btn grow" id="add">${t('Add to cart')}</button>
     ${keep}</div>`}
-  ${partners.length > 0 && html`<div class="bundle" id="bundle"><h2>${p.category === 'Beds' ? t('Add a mattress, save {n}% on both', { n: pct }) : t('Add a bed, save {n}% on both', { n: pct })}</h2>
+  ${partners.length > 0 && html`<div class="bundle" id="bundle"><h2>${p.category === 'Beds' ? (pct ? t('Add a mattress, save {n}% on both', { n: pct }) : t('Add a mattress in the same size')) : pct ? t('Add a bed, save {n}% on both', { n: pct }) : t('Add a bed in the same size')}</h2>
     <label>${p.category === 'Beds' ? t('Mattress') : t('Bed')} <select id="partner"></select></label><p class="price"><span id="bundle-price"></span> <s id="bundle-old"></s></p><button type="button" class="btn ghost" id="add-bundle">${t('Add both to cart')}</button></div>`}
   <ul class="ticks">${p.category === 'Beds' && !p.ask && html`<li>${icon('check')}${p.with_mattress ? t('The price includes a mattress') : t('The mattress is sold separately')}</li>`}${p.warranty_years > 0 && html`<li>${icon('check')}${p.warranty_years === 1 ? t('1 year of warranty') : t('{n} years of warranty', { n: p.warranty_years })}</li>`}${assembly && html`<li>${icon('check')}${assembly}</li>`}<li>${icon('check')}<a href="/delivery">${t('{n} days to return', { n: config.returnDays })}</a></li></ul>
 </form></div>
@@ -133,8 +131,8 @@ export const cart = (ctx, q) => {
   ${q.problems.map((p) => html`<p class="warn" role="alert">${p.text}</p>`)}
   ${q.lines.length ? html`<div class="cart"><ul class="lines">${q.lines.map((l) => html`<li>${picture(l.image, '', '110px')}<div><h2><a href="/product/${l.product.slug}">${l.name}</a></h2><p class="muted">${l.size}${l.product.colors.length > 1 && `, ${l.color}`}</p>
       <div class="qty"><button data-qty="${l.id}" data-d="-1" aria-label="${t('One less {name}', { name: l.name })}">−</button><span>${l.qty}</span><button data-qty="${l.id}" data-d="1" ${l.qty >= l.available && 'disabled'} aria-label="${t('One more {name}', { name: l.name })}">+</button><button class="link" data-qty="${l.id}" data-d="-99">${t('Remove')}</button></div></div><p class="price">${money(l.total)}</p></li>`)}</ul>
-    <aside>${summary(q)}${hint && html`<p class="hint">${hint[0] === 'Mattresses' ? t('Add a mattress in {size} and save {n}% on both.', { size: hint[1], n: pct }) : t('Add a bed in {size} and save {n}% on both.', { size: hint[1], n: pct })} <a href="/shop?category=${hint[0]}&size=${hint[1]}">${hint[0] === 'Mattresses' ? t('See mattresses') : t('See beds')}</a></p>`}
-    ${q.blocked ? html`<p class="muted">${t('Fix the item above to continue.')}</p>` : html`<a class="btn grow" href="/checkout">${t('Go to checkout')}</a>`}<p class="muted">${t('Choose delivery and assembly in the next step.')}</p></aside></div>`
+    <aside>${summary(q)}${pct > 0 && hint && html`<p class="hint">${hint[0] === 'Mattresses' ? t('Add a mattress in {size} and save {n}% on both.', { size: hint[1], n: pct }) : t('Add a bed in {size} and save {n}% on both.', { size: hint[1], n: pct })} <a href="/shop?category=${hint[0]}&size=${hint[1]}">${hint[0] === 'Mattresses' ? t('See mattresses') : t('See beds')}</a></p>`}
+    ${q.blocked ? html`<p class="muted">${t('Fix the item above to continue.')}</p>` : html`<a class="btn grow" href="/checkout">${t('Go to checkout')}</a>`}<p class="muted">${t('Choose delivery in the next step.')}</p></aside></div>`
     : html`<div class="empty"><p>${t('Your cart is empty.')}</p><a class="btn" href="/shop">${t('Browse products')}</a></div>`}</div>` });
 };
 
@@ -173,7 +171,7 @@ export const finder = (ctx, a, results) => {
   const q = (name, title, opts) => html`<fieldset class="step"><legend>${title}</legend><div class="answers">${opts.map(([v, l, n]) => html`<label class="answer"><input type="radio" name="${name}" value="${v}" required ${(a[name] ?? null) === v && 'checked'}><span><b>${l}</b>${n && html`<small>${n}</small>`}</span></label>`)}</div></fieldset>`;
   const why = ({ product: p, fits, over, variant }) => [
     fits && { side: t('Lets your shoulder and hip sink in when you sleep on your side'), back: t('Keeps your lower back supported when you sleep on your back'), stomach: t('Stops your hips sinking when you sleep on your front'), mixed: t('Easy to turn over on if you change position') }[a.position],
-    p.firmness ? `${t(FIRMNESS[p.firmness])}, ${t(p.material).toLowerCase()}` : t('Firmness not confirmed yet. Try it in the showroom.'), p.made_to_order ? t('Made to order') : variant.stock <= 3 ? t('Only {n} left', { n: variant.stock }) : t('In stock'), over > 0 && t('{price} over your budget', { price: money(over) })].filter(Boolean);
+    p.firmness ? `${t(FIRMNESS[p.firmness])}, ${t(p.material).toLowerCase()}` : t('Firmness not confirmed yet. Try it in the showroom.'), p.made_to_order ? t('Made to order') : t('In stock'), over > 0 && t('{price} over your budget', { price: money(over) })].filter(Boolean);
   return layout(ctx, { title: t('Mattress finder'), description: t('Answer four questions and get three mattress suggestions.'), main: html`<div class="wrap page">
   ${results ? html`<h1>${results.length ? t('We suggest the {name}', { name: results[0].product.name }) : t('Nothing in that size right now')}</h1>
     ${results.length ? html`<div class="picks">${results.map((r, i) => html`<article class="${i === 0 ? 'top-pick' : ''}">${picture(r.product.images[0]?.src, r.product.name, '(min-width:900px) 40vw, 100vw')}<div><h2>${r.product.name}</h2><p class="price">${money(r.variant.price)} <small>${r.variant.size}</small></p><ul class="ticks">${why(r).map((w) => html`<li>${icon('check')}${w}</li>`)}</ul><a class="btn ${i ? 'ghost' : ''}" href="/product/${r.product.slug}?size=${r.variant.size}">${t('See the {name}', { name: r.product.name })}</a></div></article>`)}</div>`
@@ -194,7 +192,7 @@ export const compare = (ctx, items) => {
   const dims = (p) => { const v = p.variants[0]; return !v?.width ? t('Ask us') : `${v.width} × ${v.depth}${v.height ? ` × ${v.height}` : ''} ${config.unit}`; };
   return layout(ctx, { title: t('Compare products'), main: html`<div class="wrap page"><h1>${t('Compare products')}</h1>${items.length ? html`<div class="scroll" tabindex="0"><table class="compare"><thead><tr><td></td>${items.map((p) => html`<th scope="col">${picture(p.images[0]?.src, '', '220px')}<a href="/product/${p.slug}">${p.name}</a><button class="link" data-toggle="cmp" data-id="${p.id}" aria-pressed="true" aria-label="${t('Remove {name}', { name: p.name })}">${t('Remove')}</button></th>`)}</tr></thead><tbody>
     ${row(t('Price'), priceText)}${row(t('Sizes'), (p) => [...new Set(p.variants.map((v) => v.size))].join(', ') || t('Ask us'))}${row(t('Smallest size, W × D × H'), dims)}
-    ${items.some((p) => p.firmness) && row(t('Firmness'), (p) => (p.firmness ? t(FIRMNESS[p.firmness]) : '–'))}${row(t('Material'), (p) => (p.material ? t(p.material) : t('Ask us')))}${row(t('Colors'), (p) => p.colors.map((c) => c.name).join(', '))}${items.some((p) => p.category === 'Beds') && row(t('Mattress'), (p) => (p.category !== 'Beds' || p.ask ? '–' : p.with_mattress ? t('Included') : t('Sold separately')))}${row(t('Warranty'), (p) => (!p.warranty_years ? t('Ask us') : p.warranty_years === 1 ? t('1 year') : t('{n} years', { n: p.warranty_years })))}${row(t('Assembly'), (p) => (p.assembly_fee ? money(p.assembly_fee) : ['Beds', 'Wardrobes'].includes(p.category) ? t('Ask us') : t('Not needed')))}${row(t('Availability'), (p) => (p.ask ? t('Ask us') : p.made_to_order ? t('Made to order') : p.stock ? t('In stock') : t('Sold out')))}</tbody></table></div>`
+    ${items.some((p) => p.firmness) && row(t('Firmness'), (p) => (p.firmness ? t(FIRMNESS[p.firmness]) : '–'))}${row(t('Material'), (p) => (p.material ? t(p.material) : t('Ask us')))}${row(t('Colors'), (p) => p.colors.map((c) => c.name).join(', '))}${items.some((p) => p.category === 'Beds') && row(t('Mattress'), (p) => (p.category !== 'Beds' || p.ask ? '–' : p.with_mattress ? t('Included') : t('Sold separately')))}${row(t('Warranty'), (p) => (!p.warranty_years ? t('Ask us') : p.warranty_years === 1 ? t('1 year') : t('{n} years', { n: p.warranty_years })))}${row(t('Assembly'), (p) => (p.assembly_fee ? money(p.assembly_fee) : ['Mattresses', 'Pillows'].includes(p.category) ? t('Not needed') : t('Ask us')))}${row(t('Availability'), (p) => (p.ask ? t('Ask us') : p.made_to_order ? t('Made to order') : p.stock ? t('In stock') : t('Sold out')))}</tbody></table></div>`
     : html`<div class="empty"><p>${t('Tap Compare on up to 4 products to see them side by side.')}</p><a class="btn" href="/shop">${t('Browse products')}</a></div>`}</div>` });
 };
 export { hours, summary };

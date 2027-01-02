@@ -10,7 +10,7 @@ export async function start(root) {
   const stage = $('#stage'), tabs = $('#layers'), panel = $('#layer');
   let now = at, open = false, layer = -1, view = null;
 
-  const widthOf = (i) => +($(`[data-panel="${i}"] [data-w]:checked`, root)?.dataset.w || 140);
+  const widthOf = (i) => +($(`[data-panel="${i}"] [data-w]:checked`, root)?.dataset.w || 150);
 
   // ---- layers ----
   function showLayer(i) {
@@ -38,10 +38,10 @@ export async function start(root) {
   function choose(i, scroll) {
     const n = models.length, to = (i + n) % n, dir = i > now ? 1 : -1;
     if (to !== now) {
-      now = to;
+      const was = now; now = to;
       $$('[data-model]', root).forEach((b, k) => b.setAttribute('aria-pressed', String(k === to)));
       $$('[data-panel]', root).forEach((p, k) => { p.hidden = k !== to; });
-      $('#view').setAttribute('aria-label', $('#view').getAttribute('aria-label').replace(/Dune|Pebble|Meadow/, models[to].name));
+      $('#view').setAttribute('aria-label', $('#view').getAttribute('aria-label').replace(models[was].full, models[to].full));
       view?.show(to, widthOf(to), dir); listLayers();
       const photo = $('.fallback', stage); if (photo) photo.src = photo.src.replace(/[^/]+$/, models[to].image.split('/').pop());
     }
@@ -55,7 +55,7 @@ export async function start(root) {
     // The same mattress can be open in the panel and in the pop-up: keep both on one size.
     for (const f of $$(`.pick[data-slug="${slug}"]`, root)) {
       $(`[data-w="${d.w}"]`, f).checked = true;
-      $('[data-price]:not(input)', f).textContent = d.price || text.ask;
+      $('[data-now]', f).textContent = d.price || text.ask; $('[data-was]', f).textContent = d.old;
       $('[data-ask]', f).hidden = $('[data-askbtn]', f).hidden = !!d.price;
       const add = $('[data-add]', f); add.hidden = !d.price; add.disabled = !d.id; add.dataset.add = d.id; add.textContent = d.id ? text.add : text.soldout;
     }
