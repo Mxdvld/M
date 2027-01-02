@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<title>SweetDream demo</title>
+<meta name="claude:search" content="Clickable demo of the SweetDream furniture online store in Mongolian. Browse mattresses, beds and furniture, filter and compare them, answer the mattress finder quiz, fill a cart and try the checkout. Calm linen-coloured pages with a purple accent and large product pictures. Orders in the demo are not sent anywhere.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="public/css/site.css">
+<style>
+.demo-note{background:var(--ink);color:var(--bg);text-align:center;padding:.5rem 1rem;font-size:.9rem}
+#loading{min-height:60vh;display:grid;place-items:center}
+</style>
+<script type="importmap">{"imports":{"node:fs":"./demo/fs.js","node:crypto":"./demo/crypto.js"}}</script>
+</head>
+<body>
+<p id="loading">SweetDream…</p>
+<script type="module" src="demo/app.js"></script>
+</body>
+</html>
